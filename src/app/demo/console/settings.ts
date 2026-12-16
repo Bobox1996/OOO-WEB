@@ -1,0 +1,47 @@
+export type Project = {
+  id: string
+  title: string
+  category: string
+  description: string
+  images: string[]
+}
+
+export type Key = 'Team' | 'App' | 'KeyA' | 'KeyB' | 'Up' | 'Down' | 'Left' | 'Right' | 'Body' | 'Crank'
+export const settings = {
+  background: '#eeedea',
+  camera: { distance: 42, pitch: .141, yaw: -.208, roll: .023 },
+  light: { key: 1.8, fill: .65, studio: .96 },
+  face: { width: 7.6, height: 6.7, z: .405 },
+  display: { width: 6.9, height: 4.045, y: .97 },
+  slot: { x: 3.018, y: 1.915, clearance: 5.04 },
+  palette: ['#ff5729', '#21cba1', '#618eff', '#fbb51c', '#b68fe7', '#52c5dd', '#ff829a'],
+  rail: { spacing: 1.29, selectedScale: 1.105, width: 2.25, height: 1.65 },
+  timing: { eject: 190, return: 145, align: 210, insert: 195, snap: 115, crank: 145 },
+  pixelRatio: { phone: 2, desktop: 1.75 },
+}
+
+export const wrap = (position: number, length: number) => (position % length + length) % length
+
+export function layout(width: number, height: number) {
+  const portrait = height > width * 1.04
+  const unit = portrait ? Math.min(width / 9.38, height * .089) : Math.min(height * .115, width / 14.45)
+  const card = portrait ? Math.min(width * .53, height * .303) : Math.min(height * .272, width * .192)
+  const spacing = portrait ? card * 1.155 : card * settings.rail.height / settings.rail.width * settings.rail.spacing
+  return {
+    portrait, unit, card, spacing,
+    x: portrait ? width * .454 : width * .354,
+    y: portrait ? height * .346 : height * .486,
+    railX: portrait ? width * .5 : width * .82,
+    railY: portrait ? height * .768 : height * .5,
+  }
+}
+
+export type Layout = ReturnType<typeof layout>
+export function cardPosition(l: Layout, delta: number) {
+  const active = Math.max(0, 1 - Math.abs(delta))
+  return {
+    x: l.railX + (l.portrait ? delta * l.spacing : -active * l.card * .085),
+    y: l.railY + (l.portrait ? -active * l.card * .037 : delta * l.spacing),
+    size: l.card * (1 + active * (settings.rail.selectedScale - 1)),
+  }
+}
