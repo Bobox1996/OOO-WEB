@@ -149,8 +149,8 @@ function artwork(item: Project, index: number, invalidate: () => void) {
   ctx.fillStyle = '#222'
   const title = item.title
   const lines = [title]
-  let size = 48
-  const font = () => { ctx.font = 'bold ' + size + 'px Arial, sans-serif' }
+  let size = 42
+  const font = () => { ctx.font = '430 ' + size + 'px Bitcount, Consolas, monospace' }
   font()
   if (ctx.measureText(title).width > 592) {
     const words = title.includes(' ') ? title.split(' ') : Array.from(title)
@@ -159,22 +159,23 @@ function artwork(item: Project, index: number, invalidate: () => void) {
     let stop = 1
     while (stop < words.length - 1 && words.slice(0,stop).join(split).length < middle - 3) stop++
     lines.splice(0,1,words.slice(0, stop).join(split), words.slice(stop).join(split))
-    while (size > 34 && lines.some(line => ctx.measureText(line).width > 592)) { size--; font() }
+    while (size > 33 && lines.some(line => ctx.measureText(line).width > 592)) { size--; font() }
   }
-  const height = lines.length === 2 ? 365 : 391
-  lines.forEach((line,i) => ctx.fillText(line, 23, height + size + 9 + i*size, 592))
-  ctx.font = 'bold 35px Consolas, monospace'
+  const height = lines.length === 2 ? 384 : 407
+  lines.forEach((line,i) => ctx.fillText(line, 23, height + size + 5 + i*size, 592))
+  ctx.font = 'normal 29px Consolas, monospace'
   ctx.fillText(item.category.split('|')[0].trim().toUpperCase(), 25, 515, 434)
   ctx.fillText('OOO ' + folio(index), 502, 515, 116)
   ctx.beginPath()
   ctx.roundRect(0,0,640,540,20)
   ctx.clip()
-  ctx.fillStyle = '#d1d1ce'
-  ctx.fillRect(0,0,640,height)
-  ctx.fillStyle = '#545457'
-  ctx.font = '30px Arial'
-  ctx.fillText(item.images.length ? 'Loading…' : 'Image unavailable', 218, height/2)
   const url = item.images[0]
+  ctx.fillStyle = '#eeedea'
+  ctx.fillRect(0,0,640,height)
+  ctx.fillStyle = '#292a2b'
+  ctx.textAlign = 'center'
+  ctx.font = url ? '410 320px Bitcount, monospace' : '28px Consolas, monospace'
+  ctx.fillText(url ? folio(index) : 'Image unavailable', 320, height/2 + (url ? 98 : 0))
   if (url) {
     const img = new Image()
     img.crossOrigin = 'anonymous'
@@ -190,7 +191,8 @@ function artwork(item: Project, index: number, invalidate: () => void) {
         ctx.fillStyle = '#d1d1ce'
         ctx.fillRect(0,0,640,height)
         ctx.fillStyle = '#545457'
-        ctx.fillText('Image unavailable', 198, height/2)
+        ctx.font = '28px Consolas, monospace'
+        ctx.fillText('Image unavailable', 320, height/2)
         texture.needsUpdate = true
         invalidate()
       }
@@ -225,7 +227,7 @@ export function cartridge(template: T.Object3D, item: Project, index: number, in
   model.add(label)
   const ctx = canvas(128, 256)
   ctx.fillStyle = '#ffffff'
-  ctx.font = 'bold 89px Consolas,monospace'
+  ctx.font = '460 82px Bitcount, Consolas, monospace'
   ctx.fillText(folio(index), 13, 158, 105)
   const stamp = new T.Mesh(new T.PlaneGeometry(.228,.456),
     new T.MeshBasicMaterial({ map: new T.CanvasTexture(ctx.canvas), transparent: true, depthWrite: false }))

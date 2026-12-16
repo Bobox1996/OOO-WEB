@@ -152,7 +152,7 @@ function AppLoginForm() {
         <div className="w-full max-w-md">
           <div className="mb-12">
             <h1 className="text-display font-semibold leading-tight tracking-tight uppercase">
-              APP
+              APP{' '}
               <br />
               Login
             </h1>

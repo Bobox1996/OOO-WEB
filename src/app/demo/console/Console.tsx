@@ -7,6 +7,7 @@ import Image from '@/components/sections/PortfolioImage'
 import { folio } from '@/lib/portfolio'
 import { settings, wrap, type Key, type Project } from './settings'
 import type { Machine } from './scene'
+import ConsoleLoader from './ConsoleLoader'
 import styles from './console.module.css'
 
 type View = 'Team' | 'App' | 'Project' | null
@@ -58,23 +59,48 @@ function fitReader(frame: HTMLIFrameElement) {
   sheet.textContent = `
     html { overscroll-behavior: contain }
     .portfolio .studio-head, .portfolio .back-link, .portfolio .site-foot { display: none }
+    @font-face {
+      font-family: Bitcount; src: url('/console/fonts/bitcount.woff2') format('woff2');
+      font-weight: 100 900; font-display: swap
+    }
+    .portfolio { --type-display: 21px; --type-body: 13px; --type-caption: 10px }
     .portfolio .folio-page { padding-top: 12px }
+    .portfolio .folio-heading h1, .portfolio .studio-intro h1, h1.text-display {
+      font-family: Bitcount, Consolas, monospace; font-weight: 440;
+      letter-spacing: normal; line-height: 1.06
+    }
     .portfolio .studio-intro { border: 0; padding-top: 2px; gap: 12px }
     @media (max-width: 480px) {
-      .portfolio { --gutter: 12px; --type-display: 22px; --type-body: 14px }
+      .portfolio { --gutter: 12px; --type-display: 15px; --type-body: 11px; --type-caption: 9px }
+      .portfolio .studio-intro { gap: 7px }
+      .portfolio .folio-heading { padding-bottom: 8px }
+      .portfolio .project-facts { gap: 9px 18px; padding: 8px 0 12px }
     }
   `
   if (doc.location.pathname === '/app/login') sheet.textContent += `
     header { display: none }
     .mb-12 { margin-bottom: 12px; margin-top: 10px }
-    h1.text-display { font-size: 22px }
-    form > div { margin-bottom: 8px !important; padding-top: 0 !important }
-    form input, form button[type=submit] { padding-block: 8px !important }
+    h1.text-display { font-size: clamp(15px, 4vw, 21px) }
+    h1.text-display br { display: none }
+    form label, form button { font: 11px/1.3 Consolas, monospace }
+    form > div { margin-bottom: 8px; padding-top: 0 }
+    form input, form button[type=submit] { padding-block: 8px; font-size: 13px }
+    @media (max-height: 260px) {
+      .px-6 { padding-inline: 12px }
+      .mb-12 { margin: 6px 0 4px }
+      form > div { margin-bottom: 5px }
+      form > div:has(> label) { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center }
+      form label { font-size: 10px; margin: 0 }
+      form input { min-width: 0; font-size: 16px; line-height: 1.2; padding-block: 5px }
+      form input::placeholder { font-size: 12px }
+      form button[type=submit] { font-size: 11px; padding-block: 7px }
+    }
   `
   doc.head.appendChild(sheet)
 }
 
-function Screen({ project, photo, view, close, open, next }: {
+function Screen({ project, photo, view, close, open, next, onPhotoReady }: {
+  onPhotoReady: () => void
   project: Project; photo: number; view: View; close: () => void; open: () => void; next: () => void
 }) {
   const [failed, setFailed] = useState('')
@@ -86,7 +112,8 @@ function Screen({ project, photo, view, close, open, next }: {
         aria-label={project.images.length > 1 ? 'Next image' : 'Open project'}>
         {url && url !== failed ? <Image key={url} src={url} priority fill
           sizes={sizes} alt={title}
-          onError={() => setFailed(url)} /> : <span>Image unavailable</span>}
+          onLoad={onPhotoReady}
+          onError={() => { setFailed(url); onPhotoReady() }} /> : <span>Image unavailable</span>}
         {project.images.length > 1 && <span className={styles.photoIndex}>{folio(photo)} / {folio(project.images.length - 1)}　→</span>}
       </button>
       <button className={styles.info} onClick={open} aria-label={'Open ' + title}>
@@ -115,22 +142,36 @@ export default function Console({ projects }: { projects: Project[] }) {
   const [photo, setPhoto] = useState(0)
   const [view, setView] = useState<View>(null)
   const [muted, setMuted] = useState(false)
-  const [status, setStatus] = useState<'loading' | 'ready' | 'flat'>('loading')
+  const [model, setModel] = useState<'loading' | 'ready' | 'failed' | 'flat'>('loading')
+  const [photoReady, setPhotoReady] = useState(!projects[0].images[0])
+  const status = model === 'ready' && !photoReady ? 'loading' : model
+  const blocked = status === 'loading' || status === 'failed'
+  const enable3D = model === 'loading' || model === 'ready'
   const count = projects.length
   const project = projects[loaded]
 
   useEffect(() => {
-    let alive = true
     const sound = makeClick()
     audio.current = sound
     try { if (localStorage.getItem('ooo-muted') === '1') queueMicrotask(() => setMuted(true)) } catch {}
+    return () => sound.dispose()
+  }, [])
+
+  // Never substitute an unfinished console on a stalled connection.
+  useEffect(() => {
+    if (status !== 'loading') return
+    const timeout = window.setTimeout(() => setModel('failed'), 30000)
+    return () => window.clearTimeout(timeout)
+  }, [status])
+
+  useEffect(() => {
+    if (!enable3D) return
+    let alive = true
     const host = stage.current!
     const fail = () => {
       if (!alive) return
-      machine.current?.dispose()
-      machine.current = null
       setLoaded(wrap(goal.current, count))
-      setStatus('flat')
+      setModel('failed')
     }
     host.addEventListener('webglcontextlost', fail, true)
     import('./scene').then(async ({ createMachine }) => {
@@ -139,20 +180,20 @@ export default function Console({ projects }: { projects: Project[] }) {
         if (!alive || index !== wrap(goal.current, count)) return
         setLoaded(index)
         setPhoto(0)
+      }, () => {
+        if (alive) setModel('ready')
       })
       if (!alive) return scene.dispose()
       machine.current = scene
       scene.select(goal.current)
-      setStatus('ready')
     }).catch(error => { console.warn('Console model unavailable', error); fail() })
     return () => {
       alive = false
       host.removeEventListener('webglcontextlost', fail, true)
       machine.current?.dispose()
       machine.current = null
-      sound.dispose()
     }
-  }, [projects, count])
+  }, [projects, count, enable3D])
 
   function click() {
     if (!muted) audio.current?.play()
@@ -197,7 +238,7 @@ export default function Console({ projects }: { projects: Project[] }) {
   const lastTap = useRef(-Infinity)
 
   const keyboard = useEffectEvent((e: KeyboardEvent) => {
-    if (e.metaKey || e.altKey || e.ctrlKey) return
+    if (blocked || e.metaKey || e.altKey || e.ctrlKey) return
     const keys: Record<string, Key> = {
       ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right',
       a: 'KeyA', b: 'KeyB', Escape: 'KeyB',
@@ -226,7 +267,8 @@ export default function Console({ projects }: { projects: Project[] }) {
       onClick={() => press(key)}>{text && <span>{text}</span>}</button>
   }
 
-  return <main ref={stage} className={styles.stage} data-render={status} data-selected={selected}
+  const consoleView = <main inert={blocked} ref={stage} className={styles.stage}
+    data-render={status} data-selected={selected}
     data-loaded={loaded} style={{ backgroundColor: settings.background }}
     onPointerDownCapture={() => { if (!muted) audio.current?.unlock() }}
     onWheel={e => {
@@ -255,6 +297,7 @@ export default function Console({ projects }: { projects: Project[] }) {
     <div className={styles.face} ref={faceRef}>
       <div className={styles.shell} onClick={() => press('Body')} aria-hidden="true" />
       <Screen project={project} view={view} photo={photo} next={() => press('Right')}
+        onPhotoReady={() => setPhotoReady(true)}
         open={() => press('KeyA')} close={() => press('KeyB')} />
       <div className={styles.brand}><StudioLogo className={styles.logo} />
         <span>OUT OF<br/>OFFICE DESIGN</span>
@@ -312,13 +355,18 @@ export default function Console({ projects }: { projects: Project[] }) {
             select(diff)
           }}
           style={{ '--offset': diff, '--plastic': settings.palette[i % settings.palette.length] } as React.CSSProperties}>
-          {status !== 'ready' && Math.abs(diff) < 4 && <span className={styles.flatLabel}>{folio(i)} · {p.title}</span>}
+          {status === 'flat' && Math.abs(diff) < 4 && <span className={styles.flatLabel}>{folio(i)} · {p.title}</span>}
         </button>
       })}
     </div>
     <span role="status" className={styles.status}>
-      {status === 'loading' ? 'Loading console…' : status === 'flat' ? '2D view' :
+      {status === 'flat' ? '2D view' :
         <span className="sr-only">{folio(loaded)} / {count} {project.title}</span>}
     </span>
   </main>
+
+  return <>
+    {blocked && <ConsoleLoader onContinue={status === 'failed' ? () => setModel('flat') : undefined} />}
+    {consoleView}
+  </>
 }

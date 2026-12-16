@@ -10,10 +10,14 @@ const smooth = (v: number) => v * v * (3 - 2 * v)
 const lerp = T.MathUtils.lerp
 
 export async function createMachine(host: HTMLElement, panel: HTMLElement, rail: HTMLElement,
-  projects: Project[], onInsert: (index: number) => void) {
+  projects: Project[], onInsert: (index: number) => void, onReady: () => void) {
   const loader = new GLTFLoader()
-  const [consoleFile, cardFile] = await Promise.all(['console','cartridge'].map(file =>
-    loader.loadAsync('/console/models/' + file + '.glb')))
+  const [consoleFile, cardFile] = await Promise.all([
+    loader.loadAsync('/console/models/console.glb'),
+    loader.loadAsync('/console/models/cartridge.glb'),
+    // Canvas labels are baked once, so wait for the same type used by the screen.
+    document.fonts.load('440 40px Bitcount').catch(() => []),
+  ])
   const body = consoleFile.scene.getObjectByName('Console')!
   const template = cardFile.scene.getObjectByName('Cartridge')!
   batch(body)
@@ -42,6 +46,9 @@ export async function createMachine(host: HTMLElement, panel: HTMLElement, rail:
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
   const count = projects.length
   const cards = new Map<number,T.Object3D>()
+  const pendingCovers = new Set<number>()
+  let revealed = false
+  let coverTimer = 0
   const railShadow = shadow(2.23,1.65,-.112,33)
   railShadow.name = 'RailShadow'
   const active = new T.Group()
@@ -61,7 +68,11 @@ export async function createMachine(host: HTMLElement, panel: HTMLElement, rail:
 
   function getCard(index: number) {
     if (!cards.has(index)) {
-      const model = cartridge(template,projects[index],index,invalidate)
+      if (!revealed && projects[index].images[0]) pendingCovers.add(index)
+      const model = cartridge(template, projects[index], index, () => {
+        pendingCovers.delete(index)
+        invalidate()
+      })
       model.add(railShadow.clone())
       cards.set(index, model)
       scene.add(model)
@@ -215,6 +226,20 @@ export async function createMachine(host: HTMLElement, panel: HTMLElement, rail:
     transport(now)
     surface.place(width,height)
     renderer.render(scene,camera)
+    // Never reveal before a projected WebGL frame. Only peripheral photos can
+    // arrive late: their numbered labels are already part of the 3D models.
+    if (!revealed) {
+      if (!Array.from(pendingCovers).some(i => cards.get(i)?.visible)) {
+        clearTimeout(coverTimer)
+        revealed = true
+        onReady()
+      } else if (!coverTimer) {
+        coverTimer = window.setTimeout(() => {
+          for (const i of pendingCovers) if (i !== physical) pendingCovers.delete(i)
+          invalidate()
+        }, 6000)
+      }
+    }
     if (scroll !== target || spin !== spinGoal || phase !== 'idle' || physical !== wrap(target,count)
       || elapsed < 500 || now - touchedAt < 500) invalidate()
   }
@@ -236,6 +261,7 @@ export async function createMachine(host: HTMLElement, panel: HTMLElement, rail:
     dispose() {
       closed = true
       cancelAnimationFrame(frame)
+      clearTimeout(coverTimer)
       monitor.disconnect()
       motion.removeEventListener('change',invalidate)
       surface.attach(null)
