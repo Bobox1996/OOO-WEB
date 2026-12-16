@@ -28,7 +28,9 @@ For live editing, double-click `Preview-Sumiyoshi.cmd` or run `npm run preview:s
 
 ## Homepage A/B comparison
 
-The homepage randomly sends each new browser to the existing project index at `/works` (80%) or the interactive sea lounge at `/sumiyoshi` (20%). It remembers the assignment for 180 days in the first-party `ooo_home_v1` cookie. Both paths also open directly for side-by-side review. The entry redirect preserves campaign parameters, and each page has its own path in Vercel Web Analytics.
+The homepage randomly sends each new browser to the project console at [out-of-office.design/works](https://out-of-office.design/works) (80%) or the interactive sea lounge at `/sumiyoshi` (20%). It remembers the assignment for 180 days in the first-party `ooo_home_v1` cookie. Both paths also open directly for side-by-side review. The entry redirect preserves campaign parameters, and each page has its own path in Vercel Web Analytics.
+
+The original project index is available at `/works/archive`. The `/demo/console` preview shares the console with `/works` and stays out of search results.
 
 ## Learn More
 
