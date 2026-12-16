@@ -12,7 +12,6 @@ const MOBILE_BREAKPOINT = 768
 export default function SwimmingTitle({ title, textColor = '#ffffff' }: SwimmingTitleProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
-  const [position, setPosition] = useState({ x: 0, y: 0 })
   const [isMobile, setIsMobile] = useState(false)
   const targetPosition = useRef({ x: 0, y: 0 })
   const currentPosition = useRef({ x: 0, y: 0 })
@@ -154,10 +153,7 @@ export default function SwimmingTitle({ title, textColor = '#ffffff' }: Swimming
         // Center X position on mobile
         currentPosition.current.x = 0
 
-        setPosition({
-          x: currentPosition.current.x,
-          y: currentPosition.current.y,
-        })
+        titleRef.current.style.transform = "translateY(" + currentPosition.current.y + "px)"
 
         animationFrame.current = requestAnimationFrame(animate)
       }
@@ -169,7 +165,7 @@ export default function SwimmingTitle({ title, textColor = '#ffffff' }: Swimming
         const padding = 16
         const groundY = (containerRect.height - titleRect.height) / 2 - padding
         currentPosition.current.y = groundY
-        setPosition({ x: 0, y: groundY })
+        titleRef.current.style.transform = "translateY(" + groundY + "px)"
       }
 
       animationFrame.current = requestAnimationFrame(animate)
@@ -183,15 +179,9 @@ export default function SwimmingTitle({ title, textColor = '#ffffff' }: Swimming
         currentPosition.current.x += (targetPosition.current.x - currentPosition.current.x) * easing
         currentPosition.current.y += (targetPosition.current.y - currentPosition.current.y) * easing
 
-        // Only update state if position changed significantly (optimization)
-        const dx = Math.abs(currentPosition.current.x - position.x)
-        const dy = Math.abs(currentPosition.current.y - position.y)
-        
-        if (dx > 0.1 || dy > 0.1) {
-          setPosition({
-            x: currentPosition.current.x,
-            y: currentPosition.current.y,
-          })
+        if (titleRef.current) {
+          const { x, y } = currentPosition.current
+          titleRef.current.style.transform = "translate(" + x + "px, " + y + "px)"
         }
 
         animationFrame.current = requestAnimationFrame(animate)
@@ -205,7 +195,7 @@ export default function SwimmingTitle({ title, textColor = '#ffffff' }: Swimming
         cancelAnimationFrame(animationFrame.current)
       }
     }
-  }, [isMobile]) // Removed position.x, position.y - animation loop manages state via refs
+  }, [isMobile])
 
   // Reset position when switching between mobile/desktop
   useEffect(() => {
@@ -218,7 +208,7 @@ export default function SwimmingTitle({ title, textColor = '#ffffff' }: Swimming
       // Reset to center for PC
       currentPosition.current = { x: 0, y: 0 }
       targetPosition.current = { x: 0, y: 0 }
-      setPosition({ x: 0, y: 0 })
+      if (titleRef.current) titleRef.current.style.transform = 'translate(0, 0)'
     }
   }, [isMobile])
 
@@ -231,7 +221,6 @@ export default function SwimmingTitle({ title, textColor = '#ffffff' }: Swimming
         ref={titleRef}
         className="font-title text-[1rem] md:text-[clamp(0.5rem,1.665vw,1.335rem)] font-bold leading-[0.9] tracking-tighter uppercase whitespace-nowrap transition-colors duration-300"
         style={{ 
-          transform: `translate(${position.x}px, ${position.y}px)`,
           willChange: 'transform',
           color: textColor,
         }}

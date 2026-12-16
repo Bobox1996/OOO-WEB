@@ -5,6 +5,17 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  // Node-only CommonJS tools load built-ins, their native dependencies and
+  // other .cjs generators synchronously. Keep ES imports mandatory in the app.
+  {
+    files: ["art/**/*.cjs", "scripts/**/*.cjs"],
+    languageOptions: { sourceType: "commonjs" },
+    rules: {
+      "@typescript-eslint/no-require-imports": ["error", {
+        allow: ["^node:", "^sharp$", "^next(/|$)", "^[.]/.+[.]cjs$"],
+      }],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

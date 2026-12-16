@@ -136,7 +136,8 @@ export class VegetationSystem {
     for (let i = 0; i < 520; i++) {
       const near = i < 180;
       const a = rnd() * Math.PI * 2, r = near ? 13 + Math.pow(rnd(), 1.7) * 125 : 160 + rnd() * 2200;
-      let x = Math.cos(a) * r, z = Math.sin(a) * r;
+      let x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
       if (near && x > 6 && x < 35 && z < -8 && z > -42) x = -x; // preserve foreground camera sightline
       const y = this.heightAt(x, z), scale = near ? .28 + Math.pow(rnd(), 2) * 2.9 : 2 + rnd() * 15;
       if (Math.abs(x) < 12 && Math.abs(z) < 12) continue;

@@ -7,7 +7,6 @@ function buffers(){return {pos:[] as number[],col:[] as number[],cover:[] as num
 type Buffers=ReturnType<typeof buffers>
 const lawn=new T.Color('#879756'),moss=new T.Color('#677d47'),sand=new T.Color('#e5c997'),wetSand=new T.Color('#bdab87'),creekBed=new T.Color('#819888'),shellSand=new T.Color('#edddbf')
 const banks=[new T.Color('#a89975'),new T.Color('#c2aa7f'),new T.Color('#827f65')],tint=new T.Color(),leaf=new T.Color()
-const top=(l:number)=>(l+1)*H
 const solidMaterial=(m:number)=>m===GRASS||m===SAND
 export function blockGeometry(terrain:Terrain,small:boolean){
   const land=buffers(),liquid=buffers(),res=small?4:5
@@ -60,7 +59,8 @@ export function blockGeometry(terrain:Terrain,small:boolean){
     const start=buf.pos.length/3
     for(let i=0;i<=res;i++){
       const t=i/res,[u,v]=edgeUV(e,t),[nu,nv]=edgeUV(otherEdge,1-t)
-      let high=wat?terrain.waterAt(id,u,v,l):terrain.bedAt(id,u,v,l),low=l*H
+      const high=wat?terrain.waterAt(id,u,v,l):terrain.bedAt(id,u,v,l)
+      let low=l*H
       if(l===nearTop+1&&(!wat||nearTop>CORE))low=wat?terrain.waterAt(target,nu,nv):terrain.bedAt(target,nu,nv)
       if(wat&&terrain.solid[target]>=l-1)low=Math.max(low,terrain.bedAt(target,nu,nv))
       low=Math.min(low,high)

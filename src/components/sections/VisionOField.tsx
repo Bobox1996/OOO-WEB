@@ -171,17 +171,15 @@ const VisionOField = forwardRef<VisionOFieldRef, VisionOFieldProps>(({ oCount, v
     throttledSetScrollTop(st)
   }, [onScroll, updateCursorPos, throttledSetScrollTop])
 
-  const throttledUpdateCursor = useMemo(
-    () => throttle((x: number, y: number) => {
-      mouseClientPos.current = { x, y }
-      updateCursorPos()
-    }, 16),
-    [updateCursorPos]
-  )
-
+  const cursorFrame = useRef<number | null>(null)
   const handleMouseMove = useCallback((e: React.MouseEvent) => {
-    throttledUpdateCursor(e.clientX, e.clientY)
-  }, [throttledUpdateCursor])
+    mouseClientPos.current = { x: e.clientX, y: e.clientY }
+    if (cursorFrame.current !== null) return
+    cursorFrame.current = requestAnimationFrame(() => {
+      cursorFrame.current = null
+      updateCursorPos()
+    })
+  }, [updateCursorPos])
 
   const handleMouseLeave = useCallback(() => {
     mouseClientPos.current = null

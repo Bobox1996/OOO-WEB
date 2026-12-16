@@ -15,16 +15,16 @@ export default function UploadPage() {
   const supabase = createClient()
 
   useEffect(() => {
-    fetchProjects()
-  }, [])
+    const fetchProjects = async () => {
+      const { data } = await supabase
+        .from('projects')
+        .select('*')
+        .order('created_at', { ascending: false })
+      if (data) setProjects(data)
+    }
 
-  const fetchProjects = async () => {
-    const { data } = await supabase
-      .from('projects')
-      .select('*')
-      .order('created_at', { ascending: false })
-    if (data) setProjects(data)
-  }
+    void fetchProjects()
+  }, [supabase])
 
   const createProject = async () => {
     if (!newProject.title.trim()) return

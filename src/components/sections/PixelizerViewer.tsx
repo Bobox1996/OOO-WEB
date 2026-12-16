@@ -98,12 +98,12 @@ const PixelizerViewer = forwardRef<SVGSVGElement, PixelizerViewerProps>(
     const preparedContent = useMemo(() => {
       if (!logoOverlay) return ''
       return prepareLogoForCurrentColor(logoOverlay.svgContent, logoOverlay.strokeColor, logoOverlay.strokeWidth)
-    }, [logoOverlay?.svgContent, logoOverlay?.strokeColor, logoOverlay?.strokeWidth])
+    }, [logoOverlay])
 
     const logoScale = useMemo(() => {
       if (!logoOverlay) return 1
       return cellSize / Math.max(logoOverlay.nativeWidth, logoOverlay.nativeHeight)
-    }, [logoOverlay?.nativeWidth, logoOverlay?.nativeHeight, cellSize])
+    }, [logoOverlay, cellSize])
 
     const logoElements = useMemo(() => {
       if (!logoOverlay || pixelData.length === 0) return null

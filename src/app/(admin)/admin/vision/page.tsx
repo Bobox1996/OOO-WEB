@@ -18,38 +18,38 @@ export default function AdminVisionPage() {
   const supabase = createClient()
 
   useEffect(() => {
-    checkAccess()
-  }, [])
+    const fetchVision = async () => {
+      const { data } = await supabase
+        .from('vision_content')
+        .select('*')
+        .limit(1)
+        .single()
 
-  const checkAccess = async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-    setUser(user)
-    
-    if (user?.email) {
-      const role = await getAdminRole(supabase, user.email)
-      if (role === 'super_admin') {
-        setHasAccess(true)
-        fetchVision()
-        return
+      if (data) {
+        setVision(data as VisionContent)
+        setContent(data.content || '')
       }
+      setLoading(false)
     }
-    setHasAccess(false)
-    setLoading(false)
-  }
 
-  const fetchVision = async () => {
-    const { data } = await supabase
-      .from('vision_content')
-      .select('*')
-      .limit(1)
-      .single()
+    const checkAccess = async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      setUser(user)
 
-    if (data) {
-      setVision(data as VisionContent)
-      setContent(data.content || '')
+      if (user?.email) {
+        const role = await getAdminRole(supabase, user.email)
+        if (role === 'super_admin') {
+          setHasAccess(true)
+          fetchVision()
+          return
+        }
+      }
+      setHasAccess(false)
+      setLoading(false)
     }
-    setLoading(false)
-  }
+
+    void checkAccess()
+  }, [supabase])
 
   const saveVision = async () => {
     setSaving(true)

@@ -11,7 +11,7 @@ const SAVED_EMAILS_KEY = 'ooo_app_saved_emails'
 function AppLoginForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [loginError, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [savedEmails, setSavedEmails] = useState<string[]>([])
   const [showDropdown, setShowDropdown] = useState(false)
@@ -21,30 +21,22 @@ function AppLoginForm() {
   const searchParams = useSearchParams()
   const supabase = createClient()
 
-  // Check for error from middleware redirect
-  useEffect(() => {
-    const errorParam = searchParams.get('error')
-    if (errorParam === 'unauthorized') {
-      setError('You are not authorized to access this app. Please contact an administrator.')
-    } else if (errorParam === 'stopped') {
-      setError('Your access has been suspended. Please contact an administrator.')
-    }
-  }, [searchParams])
+  const errorParam = searchParams.get('error')
+  const redirectError = errorParam === 'unauthorized'
+    ? 'You are not authorized to access this app. Please contact an administrator.'
+    : errorParam === 'stopped' ? 'Your access has been suspended. Please contact an administrator.' : null
+  const error = loginError || (!loading && redirectError)
 
-  // Load saved emails from localStorage on mount
-  useEffect(() => {
+  function showSavedEmails() {
     try {
-      const stored = localStorage.getItem(SAVED_EMAILS_KEY)
-      if (stored) {
-        const emails = JSON.parse(stored)
-        if (Array.isArray(emails)) {
-          setSavedEmails(emails)
-        }
-      }
+      const values = JSON.parse(localStorage.getItem(SAVED_EMAILS_KEY) || '[]')
+      const emails = Array.isArray(values) ? values.filter(value => typeof value === 'string') : []
+      setSavedEmails(emails)
+      setShowDropdown(emails.length > 0)
     } catch {
-      // Ignore localStorage errors
+      setShowDropdown(false)
     }
-  }, [])
+  }
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -183,7 +175,7 @@ function AppLoginForm() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                onFocus={() => savedEmails.length > 0 && setShowDropdown(true)}
+                onFocus={showSavedEmails}
                 required
                 autoComplete="off"
                 className="w-full px-0 py-3 bg-transparent border-0 border-b border-black text-black placeholder-neutral-400 focus:outline-none focus:border-black text-lg"

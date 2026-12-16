@@ -1,7 +1,6 @@
 // Pixel albedo plates for the coastal listening room. Each tile is drawn at its
 // native resolution. Repeated UVs keep grain, seams and mineral bands attached
 // to the building as the player moves.
-/* eslint-disable @typescript-eslint/no-require-imports -- Standalone CommonJS texture generator. */
 const path = require('node:path')
 const sharp = require('sharp')
 const tau = 2 * Math.PI

@@ -47,36 +47,36 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
   )
 
   useEffect(() => {
-    fetchProject()
-  }, [id])
+    const fetchProject = async () => {
+      const { data: projectData } = await supabase
+        .from('projects')
+        .select('*')
+        .eq('id', id)
+        .single()
 
-  const fetchProject = async () => {
-    const { data: projectData } = await supabase
-      .from('projects')
-      .select('*')
-      .eq('id', id)
-      .single()
+      if (projectData) {
+        setProject(projectData)
+        setYear(projectData.project_year?.toString() || '')
+        setFormData({
+          index: projectData.index || '',
+          title: projectData.title,
+          description: projectData.description || '',
+          category: projectData.category || '',
+          team: projectData.team || '',
+        })
+      }
 
-    if (projectData) {
-      setProject(projectData)
-      setYear(projectData.project_year?.toString() || '')
-      setFormData({
-        index: projectData.index || '',
-        title: projectData.title,
-        description: projectData.description || '',
-        category: projectData.category || '',
-        team: projectData.team || '',
-      })
+      const { data: imagesData } = await supabase
+        .from('images')
+        .select('*')
+        .eq('project_id', id)
+        .order('sort_order', { ascending: true })
+
+      if (imagesData) setImages(imagesData)
     }
 
-    const { data: imagesData } = await supabase
-      .from('images')
-      .select('*')
-      .eq('project_id', id)
-      .order('sort_order', { ascending: true })
-
-    if (imagesData) setImages(imagesData)
-  }
+    void fetchProject()
+  }, [id, supabase])
 
   const updateProject = async () => {
     setSaving(true)

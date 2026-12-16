@@ -201,7 +201,7 @@ const PatternViewer = forwardRef<SVGSVGElement, PatternViewerProps>(
     const recoloredContent = useMemo(() => {
       if (!logoOverlay) return ''
       return recolorSvg(logoOverlay.svgContent, logoOverlay.fillColor, logoOverlay.strokeColor, logoOverlay.strokeWidth)
-    }, [logoOverlay?.svgContent, logoOverlay?.fillColor, logoOverlay?.strokeColor, logoOverlay?.strokeWidth])
+    }, [logoOverlay])
 
     const bboxMetrics = useMemo(() => {
       if (!logoOverlay) return null
@@ -217,7 +217,7 @@ const PatternViewer = forwardRef<SVGSVGElement, PatternViewerProps>(
       const rotRadius = handleSize * 0.7
 
       return { halfW, halfH, handleSize, handleHalf, bboxStroke, dashSize, rotOffset, rotRadius }
-    }, [logoOverlay?.nativeWidth, logoOverlay?.nativeHeight])
+    }, [logoOverlay])
 
     return (
       <svg

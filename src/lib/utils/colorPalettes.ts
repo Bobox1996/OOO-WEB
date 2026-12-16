@@ -6,10 +6,16 @@ export interface SavedPalette {
 
 const STORAGE_KEY = 'savedColorPalettes'
 
-export function getSavedPalettes(): SavedPalette[] {
-  if (typeof window === 'undefined') return []
+export function getPaletteSnapshot(): string | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    return typeof window === 'undefined' ? null : localStorage.getItem(STORAGE_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function getSavedPalettes(raw = getPaletteSnapshot()): SavedPalette[] {
+  try {
     if (!raw) return []
     const parsed = JSON.parse(raw)
     if (!Array.isArray(parsed)) return []

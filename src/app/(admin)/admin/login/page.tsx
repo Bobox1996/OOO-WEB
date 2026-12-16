@@ -11,7 +11,7 @@ const SAVED_EMAILS_KEY = 'ooo_admin_saved_emails'
 function LoginForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [loginError, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [savedEmails, setSavedEmails] = useState<string[]>([])
   const [showDropdown, setShowDropdown] = useState(false)
@@ -21,27 +21,21 @@ function LoginForm() {
   const searchParams = useSearchParams()
   const supabase = createClient()
 
-  // Check for unauthorized error from middleware redirect
-  useEffect(() => {
-    if (searchParams.get('error') === 'unauthorized') {
-      setError('You are not authorized to access the admin area. Please contact an administrator.')
-    }
-  }, [searchParams])
+  const errorParam = searchParams.get('error')
+  const redirectError = errorParam === 'unauthorized'
+    ? 'You are not authorized to access the admin area. Please contact an administrator.' : null
+  const error = loginError || (!loading && redirectError)
 
-  // Load saved emails from localStorage on mount
-  useEffect(() => {
+  function showSavedEmails() {
     try {
-      const stored = localStorage.getItem(SAVED_EMAILS_KEY)
-      if (stored) {
-        const emails = JSON.parse(stored)
-        if (Array.isArray(emails)) {
-          setSavedEmails(emails)
-        }
-      }
+      const values = JSON.parse(localStorage.getItem(SAVED_EMAILS_KEY) || '[]')
+      const emails = Array.isArray(values) ? values.filter(value => typeof value === 'string') : []
+      setSavedEmails(emails)
+      setShowDropdown(emails.length > 0)
     } catch {
-      // Ignore localStorage errors
+      setShowDropdown(false)
     }
-  }, [])
+  }
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -172,7 +166,7 @@ function LoginForm() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                onFocus={() => savedEmails.length > 0 && setShowDropdown(true)}
+                onFocus={showSavedEmails}
                 required
                 autoComplete="off"
                 className="w-full px-0 py-3 bg-transparent border-0 border-b border-black text-black placeholder-neutral-400 focus:outline-none focus:border-black text-lg"

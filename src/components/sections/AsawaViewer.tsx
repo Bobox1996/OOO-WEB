@@ -182,12 +182,12 @@ const AsawaViewer = forwardRef<SVGSVGElement, AsawaViewerProps>(
     const recoloredContent = useMemo(() => {
       if (!logoOverlay) return ''
       return recolorSvg(logoOverlay.svgContent, logoOverlay.fillColor, logoOverlay.strokeColor, logoOverlay.strokeWidth)
-    }, [logoOverlay?.svgContent, logoOverlay?.fillColor, logoOverlay?.strokeColor, logoOverlay?.strokeWidth])
+    }, [logoOverlay])
 
     const logoScale = useMemo(() => {
       if (!logoOverlay) return 1
       return cellSize / Math.max(logoOverlay.nativeWidth, logoOverlay.nativeHeight)
-    }, [logoOverlay?.nativeWidth, logoOverlay?.nativeHeight, cellSize])
+    }, [logoOverlay, cellSize])
 
     const columnOffsets = useMemo(() => {
       if (!logoOverlay || positionRandom <= 0) return null

@@ -130,7 +130,7 @@ const MetaballViewer = forwardRef<SVGSVGElement, MetaballViewerProps>(
     const recoloredContent = useMemo(() => {
       if (!logoOverlay) return ''
       return recolorSvg(logoOverlay.svgContent, logoOverlay.fillColor, logoOverlay.strokeColor, logoOverlay.strokeWidth)
-    }, [logoOverlay?.svgContent, logoOverlay?.fillColor, logoOverlay?.strokeColor, logoOverlay?.strokeWidth])
+    }, [logoOverlay])
 
     const bboxMetrics = useMemo(() => {
       if (!logoOverlay) return null
@@ -146,7 +146,7 @@ const MetaballViewer = forwardRef<SVGSVGElement, MetaballViewerProps>(
       const rotRadius = handleSize * 0.7
 
       return { halfW, halfH, handleSize, handleHalf, bboxStroke, dashSize, rotOffset, rotRadius }
-    }, [logoOverlay?.nativeWidth, logoOverlay?.nativeHeight])
+    }, [logoOverlay])
 
     return (
       <svg

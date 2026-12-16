@@ -11,7 +11,7 @@ export class WeatherSystem {
     for(const key of ['windSpeed','cloudDensity','cloudAltitude','snowCoverage','visibility','exposure','fov'] as const) this.state[key]=MathUtils.lerp(this.state[key],target[key],a);
     this.state.windDirection=(this.state.windDirection+((target.windDirection-this.state.windDirection+540)%360-180)*a+360)%360;
     // Circular interpolation avoids a noon detour when moving across midnight.
-    let delta=(target.time-this.state.time+36)%24-12;
+    const delta=(target.time-this.state.time+36)%24-12;
     this.state.time=(this.state.time+delta*a+24)%24;
     this.state.weather=target.weather;this.state.quality=target.quality;this.state.paused=target.paused;this.state.sound=target.sound;
     const f=this.frame,angle=(this.state.time-6)/24*Math.PI*2;

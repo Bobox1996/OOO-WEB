@@ -1,30 +1,27 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
-import { getSavedPalettes, type SavedPalette } from '@/lib/utils/colorPalettes'
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react'
+import { getSavedPalettes, getPaletteSnapshot } from '@/lib/utils/colorPalettes'
+
+function subscribe(notify: () => void) {
+  window.addEventListener('palettes-updated', notify)
+  window.addEventListener('storage', notify)
+  return () => {
+    window.removeEventListener('palettes-updated', notify)
+    window.removeEventListener('storage', notify)
+  }
+}
 
 interface ColorPalettePickerProps {
   onSelectColor: (hex: string) => void
 }
 
 export default function ColorPalettePicker({ onSelectColor }: ColorPalettePickerProps) {
-  const [palettes, setPalettes] = useState<SavedPalette[]>([])
+  const saved = useSyncExternalStore(subscribe, getPaletteSnapshot, () => null)
+  const palettes = getSavedPalettes(saved)
   const [selectedId, setSelectedId] = useState('')
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-
-  const reload = () => setPalettes(getSavedPalettes())
-
-  useEffect(() => {
-    reload()
-    const handler = () => reload()
-    window.addEventListener('palettes-updated', handler)
-    window.addEventListener('storage', handler)
-    return () => {
-      window.removeEventListener('palettes-updated', handler)
-      window.removeEventListener('storage', handler)
-    }
-  }, [])
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
