@@ -1,34 +1,28 @@
-import Image from '@/components/sections/PortfolioImage'
-import Link from 'next/link'
-import StudioIntro from '@/components/sections/StudioIntro'
 import { createClient } from '@/services/supabase/server'
-import { folio } from '@/lib/portfolio'
-import type { TeamMember, TeamDescription } from '@/types'
+import TeamRoom from '@/components/team/TeamRoom'
+import { intro as savedIntro, members as savedMembers } from '@/lib/drive-in-snapshot.json'
 
 export const metadata = { title: 'Team | Out Of Office Design' }
 
-export default async function TeamPage() {
+function temporaryFailure(status: number) {
+  return status === 0 || status === 408 || status >= 500
+}
+
+export default async function TeamPage({ searchParams }: { searchParams: Promise<{ console?: string }> }) {
   const supabase = await createClient()
-  const [people, intro] = await Promise.all([
-    supabase.from('team_members').select('*').order('created_at', { ascending: true }),
-    supabase.from('team_description').select('content').limit(1).maybeSingle(),
+  const deadline = AbortSignal.timeout(4500)
+  const [people, intro, query] = await Promise.all([
+    supabase.from('team_members').select('id,first_name,last_name,portrait_url,description')
+      .order('created_at', { ascending: true }).abortSignal(deadline),
+    supabase.from('team_description').select('content').limit(1).abortSignal(deadline).maybeSingle(),
+    searchParams,
   ])
-  const members = (people.data || []) as TeamMember[]
-  const description = intro.data as Pick<TeamDescription, 'content'> | null
-  return <main className="folio-page"><Link className="back-link" href="/works">← Project index</Link>
-    <StudioIntro title="Team" count={members.length} content={description?.content} />
-    {members.length > 0 && <section className="studio-spread member-directory" aria-labelledby="members-title">
-      <h2 id="members-title">Members</h2>
-      <div className="members">
-        {members.map((member, i) => <details className="member" key={member.id}>
-          <summary><small>{folio(i)}</small><span>{member.first_name} {member.last_name}</span></summary>
-          <div className="member-content">
-            {member.portrait_url && <Image src={member.portrait_url} alt={member.first_name + ' ' + member.last_name} width={420} height={520} sizes="(max-width: 760px) 25vw, 144px" />}
-            {member.description && <p>{member.description}</p>}
-          </div>
-        </details>)}
-      </div>
-    </section>}
-    {people.error && <p className="catalog-empty">The team directory could not be loaded. Please refresh to try again.</p>}
-  </main>
+
+  // Respect an empty roster or an access error. Reuse the site's public snapshot
+  // only when the service is unreachable, never to override a CMS edit.
+  const members = temporaryFailure(people.status) ? savedMembers : people.data ?? []
+  const content = temporaryFailure(intro.status) ? savedIntro : intro.data?.content
+  const portraits = new Map(savedMembers.map(m => [m.id, m.portrait_url]))
+  return <TeamRoom members={members.map(m => ({ ...m, backupPortrait: portraits.get(m.id) }))}
+    intro={content || ''} unavailable={Boolean(people.error)} embedded={query.console === '1'} />
 }

@@ -256,6 +256,7 @@ export async function createMachine(host: HTMLElement, panel: HTMLElement, rail:
       target = position
       invalidate()
     },
+    turn(direction: number) { spinGoal += direction * Math.PI * 2; invalidate() },
     press(key: Key) { pressed = key; pressedAt = performance.now(); invalidate() },
     touch(index: number) { touched = index; touchedAt = performance.now(); invalidate() },
     dispose() {

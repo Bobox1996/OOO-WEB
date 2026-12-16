@@ -155,7 +155,7 @@
 }
 .open { position: absolute; right: 2.25cqw; top: 2cqw; font-size: max(12px, 2.55cqw) }
 .reader { display: flex; flex-direction: column; background: white }
-.exit { background: #222; text-align: left; color: white; font-size: max(10px, 1.5cqw); padding: 1.2cqw 2cqw }
+.exit { display: flex; justify-content: space-between; align-items: center; background: #222; text-align: left; color: white; font-size: max(10px, 1.5cqw); padding: 1.2cqw 2cqw }
 .reader iframe { flex: 1; min-height: 0; width: 100%; border: 0 }
 .brand {
   position: absolute;
@@ -202,7 +202,7 @@
 .Down { top: 91.95% }
 .Left { left: 11.75% }
 .Right { left: 26% }
-.Crank { left: 108.8%; top: 68%; width: 14%; height: 30% }
+.face .Crank { touch-action: none; left: 108.8%; top: 68%; width: 14%; height: 30% }
 .sound { left: 49.9%; top: 95.1%; width: 13%; height: 6% }
 .sound svg { position: absolute; right: 81%; width: 2.18cqw; color: #343434 }
 .sound span { position: absolute; left: 56%; width: .96cqw; height: .96cqw; background: #ff6127; border-radius: 50% }

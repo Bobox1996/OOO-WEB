@@ -124,8 +124,11 @@ function Screen({ project, photo, view, close, open, next, onPhotoReady }: {
       </button>
     </div>
     {view && <div className={styles.reader}>
-      <button onClick={close} className={styles.exit}>← &nbsp; Back to cartridge</button>
-      <iframe key={view} title={view} onLoad={e => fitReader(e.currentTarget)} src={view === 'Project' ? '/project/' + project.id : '/' + view.toLowerCase()} />
+      <div className={styles.exit}>
+        <button onClick={close}>← &nbsp; Back to cartridge</button>
+        {view === 'Team' && <a href="/team">Full screen ↗</a>}
+      </div>
+      <iframe key={view} title={view} onLoad={e => fitReader(e.currentTarget)} src={view === 'Project' ? '/project/' + project.id : view === 'Team' ? '/team?console=1' : '/app'} />
     </div>}
   </div>
 }
@@ -218,9 +221,26 @@ export default function Console({ projects }: { projects: Project[] }) {
     setPhoto(v => wrap(v + delta, project.images.length))
   }
 
-  function press(key: Key) {
+  useEffect(() => {
+    if (view !== 'Team') return
+    const exit = (event: MessageEvent) => {
+      if (event.origin === location.origin && event.source === faceRef.current?.querySelector('iframe')?.contentWindow
+        && event.data?.type === 'ooo:team-exit') setView(null)
+    }
+    window.addEventListener('message', exit)
+    return () => window.removeEventListener('message', exit)
+  }, [view])
+
+  function press(key: Key, direction = 1) {
     machine.current?.press(key)
     if (key === 'Body') return
+    if (view === 'Team' && key !== 'Team' && key !== 'App') {
+      const action = key === 'Crank' ? (direction < 0 ? 'Left' : 'Right') : key
+      if (key === 'Crank') machine.current?.turn(direction)
+      faceRef.current?.querySelector('iframe')?.contentWindow?.postMessage({ type: 'ooo:team', action }, location.origin)
+      click()
+      return
+    }
     if (key === 'Up' || key === 'Down' || key === 'Crank') return select(key === 'Up' ? -1 : 1)
     click()
     if (key === 'Team' || key === 'App') setView(v => v === key ? null : key)
@@ -247,7 +267,7 @@ export default function Console({ projects }: { projects: Project[] }) {
     if (!key) return
     e.preventDefault()
     const inRail = rail.current?.contains(e.target as Node)
-    if (inRail && (key === 'Left' || key === 'Right')) select(key === 'Left' ? -1 : 1)
+    if (view !== 'Team' && inRail && (key === 'Left' || key === 'Right')) select(key === 'Left' ? -1 : 1)
     else press(key)
     if (inRail) (rail.current?.children[wrap(goal.current, count)] as HTMLElement)?.focus({ preventScroll: true })
   })
@@ -261,10 +281,28 @@ export default function Console({ projects }: { projects: Project[] }) {
   const pending = upcoming && loaded !== selected ?
     getImageProps({ src: upcoming, alt: '', fill: true, sizes }).props : null
 
+  const crankDrag = useRef<{ y: number; moved: boolean } | null>(null)
   function keyButton(key: Key, label: string, text?: string) {
     return <button key={key} type="button" className={styles[key]} title={label} aria-label={label}
       aria-pressed={key === 'Team' || key === 'App' ? view === key : undefined}
-      onClick={() => press(key)}>{text && <span>{text}</span>}</button>
+      onPointerDown={e => {
+        if (key !== 'Crank' || view !== 'Team') return
+        e.currentTarget.setPointerCapture(e.pointerId)
+        crankDrag.current = { y: e.clientY, moved: false }
+      }}
+      onPointerMove={e => {
+        const start = crankDrag.current
+        if (key !== 'Crank' || !start || view !== 'Team' || !e.buttons) return
+        const dy = e.clientY - start.y
+        if (Math.abs(dy) < (start.moved ? 46 : 17)) return
+        crankDrag.current = { y: e.clientY, moved: true }
+        press('Crank', Math.sign(dy))
+      }}
+      onPointerCancel={() => { crankDrag.current = null }}
+      onClick={e => {
+        if (key !== 'Crank' || !e.detail || !crankDrag.current?.moved) press(key)
+        crankDrag.current = null
+      }}>{text && <span>{text}</span>}</button>
   }
 
   const consoleView = <main inert={blocked} ref={stage} className={styles.stage}
@@ -288,7 +326,8 @@ export default function Console({ projects }: { projects: Project[] }) {
       if (w.sum >= (w.step > 0 ? 78 : 21)) {
         w.step = time
         w.sum = 0
-        select(dir)
+        if (view === 'Team') press('Crank', dir)
+        else select(dir)
       }
     }}
     >
@@ -298,16 +337,16 @@ export default function Console({ projects }: { projects: Project[] }) {
       <div className={styles.shell} onClick={() => press('Body')} aria-hidden="true" />
       <Screen project={project} view={view} photo={photo} next={() => press('Right')}
         onPhotoReady={() => setPhotoReady(true)}
-        open={() => press('KeyA')} close={() => press('KeyB')} />
+        open={() => press('KeyA')} close={() => { click(); setView(null) }} />
       <div className={styles.brand}><StudioLogo className={styles.logo} />
         <span>OUT OF<br/>OFFICE DESIGN</span>
       </div>
-      {keyButton('Up', 'Previous cartridge')}
-      {keyButton('Down', 'Next cartridge')}
-      {keyButton('Left', 'Previous photo')}
-      {keyButton('Right', 'Next photo')}
-      {keyButton('KeyA', 'A · Open project', 'A')}
-      {keyButton('KeyB', 'B · Back or previous image', 'B')}
+      {keyButton('Up', view === 'Team' ? 'Studio introduction' : 'Previous cartridge')}
+      {keyButton('Down', view === 'Team' ? 'Member profile' : 'Next cartridge')}
+      {keyButton('Left', view === 'Team' ? 'Previous member' : 'Previous photo')}
+      {keyButton('Right', view === 'Team' ? 'Next member' : 'Next photo')}
+      {keyButton('KeyA', view === 'Team' ? 'A · Dress up or save' : 'A · Open project', 'A')}
+      {keyButton('KeyB', view === 'Team' ? 'B · Cancel or back' : 'B · Back or previous image', 'B')}
       {keyButton('Team', 'Team', 'TEAM')}
       {keyButton('App', 'App', 'APP')}
       {keyButton('Crank', 'Turn crank')}
