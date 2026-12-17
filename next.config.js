@@ -1,5 +1,10 @@
 const nextConfig = {
   ...(process.env.OOO_CINEMA_PREVIEW === "1" && { devIndicators: false }),
+  async redirects() {
+    const localPreview = process.env.NODE_ENV === "development" && process.env.OOO_CINEMA_PREVIEW === "1";
+    const sources = localPreview ? ["/"] : ["/", "/sumiyoshi"];
+    return sources.map((source) => ({ source, destination: "/works", permanent: false }));
+  },
   images: {
     remotePatterns: [
       {

@@ -26,9 +26,9 @@ Open `OOO-Sumiyoshi-Pixelscape.html` beside the repository in Chrome or Edge to 
 
 For live editing, double-click `Preview-Sumiyoshi.cmd` or run `npm run preview:sumiyoshi`. The development site opens at [127.0.0.1:3021/sumiyoshi](http://127.0.0.1:3021/sumiyoshi). Run `npm run package:sumiyoshi` to rebuild the portable file from this checkout.
 
-## Homepage A/B comparison
+## Homepage
 
-The homepage randomly sends each new browser to the project console at [out-of-office.design/works](https://out-of-office.design/works) (80%) or the interactive sea lounge at `/sumiyoshi` (20%). It remembers the assignment for 180 days in the first-party `ooo_home_v1` cookie. Both paths also open directly for side-by-side review. The entry redirect preserves campaign parameters, and each page has its own path in Vercel Web Analytics.
+Both `/` and the retired `/sumiyoshi` link redirect to [the project console](https://out-of-office.design/works) with the original query parameters. The site ignores the old `ooo_home_v1` cookie. Use `npm run preview:sumiyoshi` to open the original scene locally.
 
 The original project index is available at `/works/archive`. The `/demo/console` preview shares the console with `/works` and stays out of search results.
 
