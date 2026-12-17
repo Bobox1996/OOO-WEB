@@ -1,4 +1,5 @@
 export type Cover = { src: string; placeholder?: `data:image/${string}` }
+export const modelMedia = '(min-width: 701px) and (min-height: 541px), (min-width: 1025px)'
 
 export type Project = {
   id: string
@@ -10,6 +11,14 @@ export type Project = {
 }
 
 export type Key = 'Team' | 'App' | 'KeyA' | 'KeyB' | 'Up' | 'Down' | 'Left' | 'Right' | 'Body' | 'Crank'
+
+// Swipe the content in the opposite direction to the next D-pad step.
+export function previewSwipe(dx: number, dy: number): Key | null {
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 36) return null
+  if (Math.abs(dx) > Math.abs(dy)) return dx < 0 ? 'Right' : 'Left'
+  return dy < 0 ? 'Down' : 'Up'
+}
+
 export const settings = {
   background: '#eeedea',
   camera: { distance: 42, pitch: .141, yaw: -.208, roll: .023 },

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { Box3, Vector3 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { settings, layout, cardPosition, wrap } from '../src/app/demo/console/settings.ts'
+import { settings, layout, cardPosition, previewSwipe, wrap } from '../src/app/demo/console/settings.ts'
 
 async function model(file) {
   const bytes = readFileSync(new URL('../public/console/models/' + file + '.glb', import.meta.url))
@@ -17,6 +17,15 @@ const card = await model('cartridge')
 const bounds = name => new Box3().setFromObject(body.getObjectByName(name), true)
 const { slot, face, display } = settings
 const viewports = [[1440,900],[1280,720],[1024,790],[844,390],[390,844],[375,667],[320,568],[768,1024],[800,832]]
+
+test('phone preview distinguishes taps, photo swipes and cartridge swipes', () => {
+  assert.equal(previewSwipe(0,0), null)
+  assert.equal(previewSwipe(14,-24), null)
+  assert.equal(previewSwipe(-62,-11), 'Right')
+  assert.equal(previewSwipe(38,-6), 'Left')
+  assert.equal(previewSwipe(12,-60), 'Down')
+  assert.equal(previewSwipe(-42,73), 'Up')
+})
 
 test('display projection matches the Blender LCD and clears the front glass', () => {
   const lcd = bounds('LCD')

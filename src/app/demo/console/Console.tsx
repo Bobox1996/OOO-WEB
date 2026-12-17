@@ -5,7 +5,7 @@ import Image from 'next/image'
 import StudioLogo from '@/components/layout/StudioLogo'
 import { useReaderFullscreen } from '@/hooks/useReaderFullscreen'
 import { folio } from '@/lib/portfolio'
-import { settings, wrap, type Cover, type Key, type Project } from './settings'
+import { modelMedia, previewSwipe, settings, wrap, type Cover, type Key, type Project } from './settings'
 import type { Machine } from './scene'
 import ConsoleLoader from './ConsoleLoader'
 import styles from './console.module.css'
@@ -49,7 +49,7 @@ function makeClick() {
 }
 
 // Only non-cover gallery photos need a responsive Next Image request.
-const sizes = '(max-aspect-ratio: 25/26) min(74vw, 62vh), min(48vw, 80vh)'
+const sizes = '(max-width: 700px) 100vw, (max-height: 540px) 65vw, (max-aspect-ratio: 25/26) min(74vw, 62vh), min(48vw, 80vh)'
 
 // Only the embedded app needs compact form controls.
 function fitApp(frame: HTMLIFrameElement) {
@@ -101,7 +101,8 @@ function Photo({ url, title, cover, onReady }: {
     }} />
 }
 
-function Screen({ project, photo, view, close, open, next, onPhotoReady }: {
+function Screen({ project, photo, view, close, open, next, onPhotoReady, handheld, navigate }: {
+  handheld: boolean; navigate: (key: Key) => void
   onPhotoReady: () => void
   project: Project; photo: number; view: View; close: () => void; open: () => void; next: () => void
 }) {
@@ -110,8 +111,25 @@ function Screen({ project, photo, view, close, open, next, onPhotoReady }: {
   const reader = view === 'Profile' ? 'Team' : view
   const preview = reader === 'Project' && project.cover?.placeholder ? project.cover.src : null
   const expanded = view === 'Project' || view === 'Profile'
-  return <div className={styles.screen} style={expanded ? undefined : displayBox} data-project={project.id}>
-    <div className={styles.preview} hidden={!!view}>
+  const gesture = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  return <div className={styles.screen} style={expanded || handheld ? undefined : displayBox} data-project={project.id}>
+    <div className={styles.preview} hidden={!!view}
+      onPointerDown={e => {
+        gesture.current = handheld && e.pointerType === 'touch' && e.isPrimary
+          ? { x: e.clientX, y: e.clientY, moved: false } : null
+      }}
+      onPointerCancel={() => { gesture.current = null }}
+      onPointerUp={e => {
+        const start = gesture.current
+        if (!start || !e.isPrimary) return
+        const key = previewSwipe(e.clientX - start.x, e.clientY - start.y)
+        if (!key) return
+        start.moved = true
+        navigate(key)
+      }}
+      onClickCapture={e => {
+        if (e.detail && gesture.current?.moved) e.stopPropagation()
+      }}>
       <div className={styles.photo}>
         <button className={styles.cover} onClick={open} aria-label="Open project">
           {url ? <Photo key={url} url={url} title={title} cover={photo === 0 ? project.cover : undefined}
@@ -130,7 +148,7 @@ function Screen({ project, photo, view, close, open, next, onPhotoReady }: {
     </div>
     {reader && <div className={styles.reader}>
       {view !== 'Profile' && <div className={styles.exit}>
-        <button onClick={close}>← &nbsp; Back to cartridge</button>
+        <button onClick={close} aria-label="Back to cartridge">← &nbsp; {handheld && !expanded ? 'Works' : 'Back to cartridge'}</button>
         {view === 'Team' && <a href="/team">Full screen ↗</a>}
         {view === 'Project' && <span><kbd>B</kbd> / <kbd>Esc</kbd></span>}
       </div>}
@@ -157,10 +175,11 @@ export default function Console({ projects }: { projects: Project[] }) {
   const [photo, setPhoto] = useState(0)
   const [view, setView] = useState<View>(null)
   const [muted, setMuted] = useState(false)
-  const [model, setModel] = useState<'loading' | 'ready' | 'failed' | 'flat'>('loading')
+  const [model, setModel] = useState<'detecting' | 'loading' | 'ready' | 'failed' | 'flat' | 'handheld'>('detecting')
+  const handheld = model === 'handheld'
   // An embedded preview is already usable while the full cover is in flight.
   const [photoReady, setPhotoReady] = useState(!projects[0].images[0] || !!projects[0].cover?.placeholder)
-  const status = model === 'ready' && !photoReady ? 'loading' : model
+  const status = model === 'detecting' || (model === 'ready' && !photoReady) ? 'loading' : model
   const blocked = status === 'loading' || status === 'failed'
   const enable3D = model === 'loading' || model === 'ready'
   const count = projects.length
@@ -168,6 +187,19 @@ export default function Console({ projects }: { projects: Project[] }) {
   const expanded = view === 'Project' || view === 'Profile'
   const project = projects[view === 'Project' ? selected : loaded]
   useReaderFullscreen(expanded, () => press('KeyB'))
+
+  // A phone has a flexible LCD and physical controls sized for touch. Skip
+  // fetching the fixed-aspect WebGL model unless the viewport needs it.
+  useEffect(() => {
+    const query = window.matchMedia(modelMedia)
+    const sync = () => {
+      setModel(query.matches ? 'loading' : 'handheld')
+      setLoaded(wrap(goal.current, count))
+    }
+    queueMicrotask(sync)
+    query.addEventListener('change', sync)
+    return () => query.removeEventListener('change', sync)
+  }, [count])
 
   useEffect(() => {
     machine.current?.setTeamMode(team)
@@ -327,7 +359,8 @@ export default function Console({ projects }: { projects: Project[] }) {
       }}>{text && <span>{text}</span>}</button>
   }
 
-  const consoleView = <main inert={blocked} ref={stage} className={styles.stage}
+  const consoleView = <main inert={blocked} ref={stage}
+    className={handheld && !expanded ? styles.stage + ' ' + styles.handheld : styles.stage}
     data-render={status} data-selected={selected} data-team={team} data-expanded={expanded}
     data-loaded={loaded} style={{ backgroundColor: settings.background }}
     onPointerDownCapture={() => { if (!muted) audio.current?.unlock() }}
@@ -357,7 +390,7 @@ export default function Console({ projects }: { projects: Project[] }) {
     <h1 className="sr-only">Out Of Office Design — Project Console</h1>
     <div className={styles.face} ref={faceRef}>
       <div className={styles.shell} onClick={() => press('Body')} aria-hidden="true" />
-      <Screen project={project} view={view} photo={photo} next={() => press('Right')}
+      <Screen project={project} view={view} photo={photo} next={() => press('Right')} handheld={handheld} navigate={press}
         onPhotoReady={() => setPhotoReady(true)}
         open={() => press('KeyA')} close={() => { click(); setView(null) }} />
       <div className={styles.brand}><StudioLogo className={styles.logo} />
@@ -418,6 +451,11 @@ export default function Console({ projects }: { projects: Project[] }) {
             else select(diff)
           }}
           style={{ '--offset': diff, '--plastic': settings.palette[i % settings.palette.length] } as React.CSSProperties}>
+          {handheld && Math.abs(diff) <= 3 && <span className={styles.label} aria-hidden="true">
+            {p.cover && <Image src={p.cover.src} overrideSrc={p.cover.src} alt="" unoptimized
+              width={144} height={96} fetchPriority="low" draggable={false} />}
+            <span>OOO–{folio(i)}</span>
+          </span>}
           {status === 'flat' && Math.abs(diff) < 4 && <span className={styles.flatLabel}>{folio(i)} · {p.title}</span>}
         </button>
       })}
