@@ -2,6 +2,8 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import Image from 'next/image'
+import AppPicker from '@/components/AppPicker'
+import { publicApps } from '@/lib/public-apps'
 import StudioLogo from '@/components/layout/StudioLogo'
 import { useReaderFullscreen } from '@/hooks/useReaderFullscreen'
 import { folio } from '@/lib/portfolio'
@@ -51,37 +53,6 @@ function makeClick() {
 // Only non-cover gallery photos need a responsive Next Image request.
 const sizes = '(max-width: 700px) 100vw, (max-height: 540px) 65vw, (max-aspect-ratio: 25/26) min(74vw, 62vh), min(48vw, 80vh)'
 
-// Only the embedded app needs compact form controls.
-function fitApp(frame: HTMLIFrameElement) {
-  const doc = frame.contentDocument
-  if (!doc) return
-  const sheet = doc.createElement('style')
-  sheet.textContent = `
-    html { overscroll-behavior: contain }
-    h1.text-display { font-weight: 440; letter-spacing: normal; line-height: 1.06 }
-  `
-  if (doc.location.pathname === '/app/login') sheet.textContent += `
-    header { display: none }
-    .mb-12 { margin-bottom: 12px; margin-top: 10px }
-    h1.text-display { font-size: clamp(15px, 4vw, 21px) }
-    h1.text-display br { display: none }
-    form label, form button { font: 11px/1.3 var(--studio-font) }
-    form > div { margin-bottom: 8px; padding-top: 0 }
-    form input, form button[type=submit] { padding-block: 8px; font-size: 13px }
-    @media (max-height: 260px) {
-      .px-6 { padding-inline: 12px }
-      .mb-12 { margin: 6px 0 4px }
-      form > div { margin-bottom: 5px }
-      form > div:has(> label) { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center }
-      form label { font-size: 10px; margin: 0 }
-      form input { min-width: 0; font-size: 16px; line-height: 1.2; padding-block: 5px }
-      form input::placeholder { font-size: 12px }
-      form button[type=submit] { font-size: 11px; padding-block: 7px }
-    }
-  `
-  doc.head.appendChild(sheet)
-}
-
 function Photo({ url, title, cover, onReady }: {
   url: string; title: string; cover?: Cover; onReady: () => void
 }) {
@@ -101,7 +72,8 @@ function Photo({ url, title, cover, onReady }: {
     }} />
 }
 
-function Screen({ project, photo, view, close, open, next, onPhotoReady, handheld, navigate }: {
+function Screen({ project, photo, view, close, open, next, onPhotoReady, handheld, navigate, appIndex, selectApp }: {
+  appIndex: number; selectApp: (index: number) => void
   handheld: boolean; navigate: (key: Key) => void
   onPhotoReady: () => void
   project: Project; photo: number; view: View; close: () => void; open: () => void; next: () => void
@@ -150,15 +122,17 @@ function Screen({ project, photo, view, close, open, next, onPhotoReady, handhel
       {view !== 'Profile' && <div className={styles.exit}>
         <button onClick={close} aria-label="Back to cartridge">← &nbsp; {handheld && !expanded ? 'Works' : 'Back to cartridge'}</button>
         {view === 'Team' && <a href="/team">Full screen ↗</a>}
+        {view === 'App' && <a href="/app">Studio Apps ↗</a>}
         {view === 'Project' && <span><kbd>B</kbd> / <kbd>Esc</kbd></span>}
       </div>}
-      <iframe key={reader} title={reader}
-        style={preview ? { background: 'center / contain no-repeat url("' + preview + '")' } : undefined}
-        onLoad={e => {
-          if (reader === 'App') fitApp(e.currentTarget)
-          if (reader === 'Project') e.currentTarget.focus()
-        }}
-        src={reader === 'Project' ? '/project/' + project.id + '?console=1' : reader === 'Team' ? '/team?console=1' : '/app'} />
+      {reader === 'App' ? (
+        <AppPicker selected={appIndex} onSelect={selectApp} />
+      ) : (
+        <iframe key={reader} title={reader}
+          style={preview ? { background: 'center / contain no-repeat url("' + preview + '")' } : undefined}
+          onLoad={e => { if (reader === 'Project') e.currentTarget.focus() }}
+          src={reader === 'Project' ? '/project/' + project.id + '?console=1' : '/team?console=1'} />
+      )}
     </div>}
   </div>
 }
@@ -173,6 +147,7 @@ export default function Console({ projects }: { projects: Project[] }) {
   const [selected, setSelected] = useState(0)
   const [loaded, setLoaded] = useState(0)
   const [photo, setPhoto] = useState(0)
+  const [appIndex, setAppIndex] = useState(0)
   const [view, setView] = useState<View>(null)
   const [muted, setMuted] = useState(false)
   const [model, setModel] = useState<'detecting' | 'loading' | 'ready' | 'failed' | 'flat' | 'handheld'>('detecting')
@@ -184,6 +159,8 @@ export default function Console({ projects }: { projects: Project[] }) {
   const enable3D = model === 'loading' || model === 'ready'
   const count = projects.length
   const team = view === 'Team' || view === 'Profile'
+  const apps = view === 'App'
+  const hideCartridges = team || apps
   const expanded = view === 'Project' || view === 'Profile'
   const project = projects[view === 'Project' ? selected : loaded]
   useReaderFullscreen(expanded, () => press('KeyB'))
@@ -202,8 +179,8 @@ export default function Console({ projects }: { projects: Project[] }) {
   }, [count])
 
   useEffect(() => {
-    machine.current?.setTeamMode(team)
-  }, [team])
+    machine.current?.setTeamMode(hideCartridges)
+  }, [hideCartridges])
 
   useEffect(() => {
     const sound = makeClick()
@@ -289,6 +266,15 @@ export default function Console({ projects }: { projects: Project[] }) {
   function press(key: Key, direction = 1) {
     machine.current?.press(key)
     if (key === 'Body') return
+    if (apps && key !== 'Team' && key !== 'App') {
+      click()
+      if (key === 'KeyB') return setView(null)
+      if (key === 'KeyA') return window.location.assign(publicApps[appIndex].href)
+      if (key === 'Crank') machine.current?.turn(direction)
+      const step = key === 'Crank' ? direction : key === 'Up' || key === 'Left' ? -1 : 1
+      setAppIndex(index => wrap(index + step, publicApps.length))
+      return
+    }
     if (team && key !== 'Team' && key !== 'App') {
       const action = key === 'Crank' ? (direction < 0 ? 'Left' : 'Right') : key
       if (key === 'Crank') machine.current?.turn(direction)
@@ -323,7 +309,7 @@ export default function Console({ projects }: { projects: Project[] }) {
     if (e.repeat && (key === 'KeyB' || key === 'KeyA')) return
     e.preventDefault()
     const inRail = rail.current?.contains(e.target as Node)
-    if (!team && inRail && (key === 'Left' || key === 'Right')) select(key === 'Left' ? -1 : 1)
+    if (!hideCartridges && inRail && (key === 'Left' || key === 'Right')) select(key === 'Left' ? -1 : 1)
     else press(key)
     if (inRail) (rail.current?.children[wrap(goal.current, count)] as HTMLElement)?.focus({ preventScroll: true })
   })
@@ -340,13 +326,13 @@ export default function Console({ projects }: { projects: Project[] }) {
     return <button key={key} type="button" className={styles[key]} title={label} aria-label={label}
       aria-pressed={key === 'Team' || key === 'App' ? view === key : undefined}
       onPointerDown={e => {
-        if (key !== 'Crank' || view !== 'Team') return
+        if (key !== 'Crank' || !hideCartridges) return
         e.currentTarget.setPointerCapture(e.pointerId)
         crankDrag.current = { y: e.clientY, moved: false }
       }}
       onPointerMove={e => {
         const start = crankDrag.current
-        if (key !== 'Crank' || !start || view !== 'Team' || !e.buttons) return
+        if (key !== 'Crank' || !start || !hideCartridges || !e.buttons) return
         const dy = e.clientY - start.y
         if (Math.abs(dy) < (start.moved ? 46 : 17)) return
         crankDrag.current = { y: e.clientY, moved: true }
@@ -361,7 +347,7 @@ export default function Console({ projects }: { projects: Project[] }) {
 
   const consoleView = <main inert={blocked} ref={stage}
     className={handheld && !expanded ? styles.stage + ' ' + styles.handheld : styles.stage}
-    data-render={status} data-selected={selected} data-team={team} data-expanded={expanded}
+    data-render={status} data-selected={selected} data-team={hideCartridges} data-expanded={expanded}
     data-loaded={loaded} style={{ backgroundColor: settings.background }}
     onPointerDownCapture={() => { if (!muted) audio.current?.unlock() }}
     onWheel={e => {
@@ -381,7 +367,7 @@ export default function Console({ projects }: { projects: Project[] }) {
       if (w.sum >= (w.step > 0 ? 78 : 21)) {
         w.step = time
         w.sum = 0
-        if (view === 'Team') press('Crank', dir)
+        if (hideCartridges) press('Crank', dir)
         else select(dir)
       }
     }}
@@ -391,17 +377,18 @@ export default function Console({ projects }: { projects: Project[] }) {
     <div className={styles.face} ref={faceRef}>
       <div className={styles.shell} onClick={() => press('Body')} aria-hidden="true" />
       <Screen project={project} view={view} photo={photo} next={() => press('Right')} handheld={handheld} navigate={press}
+        appIndex={appIndex} selectApp={setAppIndex}
         onPhotoReady={() => setPhotoReady(true)}
         open={() => press('KeyA')} close={() => { click(); setView(null) }} />
       <div className={styles.brand}><StudioLogo className={styles.logo} />
         <span>OUT OF<br/>OFFICE DESIGN</span>
       </div>
-      {keyButton('Up', view === 'Team' ? 'Studio introduction' : 'Previous cartridge')}
-      {keyButton('Down', view === 'Team' ? 'Member profile' : 'Next cartridge')}
-      {keyButton('Left', view === 'Team' ? 'Previous member' : 'Previous photo')}
-      {keyButton('Right', view === 'Team' ? 'Next member' : 'Next photo')}
-      {keyButton('KeyA', view === 'Team' ? 'A · Dress up or save' : 'A · Open project', 'A')}
-      {keyButton('KeyB', view === 'Team' ? 'B · Cancel or back' : 'B · Back or previous image', 'B')}
+      {keyButton('Up', apps ? 'Previous app' : view === 'Team' ? 'Studio introduction' : 'Previous cartridge')}
+      {keyButton('Down', apps ? 'Next app' : view === 'Team' ? 'Member profile' : 'Next cartridge')}
+      {keyButton('Left', apps ? 'Previous app' : view === 'Team' ? 'Previous member' : 'Previous photo')}
+      {keyButton('Right', apps ? 'Next app' : view === 'Team' ? 'Next member' : 'Next photo')}
+      {keyButton('KeyA', apps ? 'A · Open app' : view === 'Team' ? 'A · Dress up or save' : 'A · Open project', 'A')}
+      {keyButton('KeyB', apps ? 'B · Back to works' : view === 'Team' ? 'B · Cancel or back' : 'B · Back or previous image', 'B')}
       {keyButton('Team', 'Team', 'TEAM')}
       {keyButton('App', 'App', 'APP')}
       {keyButton('Crank', 'Turn crank')}
@@ -418,7 +405,7 @@ export default function Console({ projects }: { projects: Project[] }) {
       </button>
       <div className={styles.serial}>OOO–01</div>
     </div>
-    <div className={styles.rail} aria-label="Project cartridges" role="group" ref={rail} inert={team || expanded}
+    <div className={styles.rail} aria-label="Project cartridges" role="group" ref={rail} inert={hideCartridges || expanded}
       onPointerDown={e => { swipe.current = { x: e.clientX, y: e.clientY, moved: false } }}
       onPointerCancel={() => { swipe.current = null }}
       onPointerMove={e => {
@@ -461,7 +448,7 @@ export default function Console({ projects }: { projects: Project[] }) {
       })}
     </div>
     <span role="status" className={styles.status}>
-      {status === 'flat' ? '2D view' :
+      {apps ? <span className="sr-only">{publicApps[appIndex].title}</span> : status === 'flat' ? '2D view' :
         <span className="sr-only">{folio(loaded)} / {count} {project.title}</span>}
     </span>
   </main>

@@ -10,7 +10,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
     <footer className="site-foot">
       <Link href="/" aria-label="Out Of Office Design home"><StudioLogo variant="lockup" className="studio-foot-logo" /></Link>
       <a href="mailto:office@out-of-office.design">office@out-of-office.design ↗</a>
-      <nav aria-label="Studio tools"><Link href="/app/login">App</Link><Link href="/admin/login">Admin</Link></nav>
+      <nav aria-label="Studio tools"><Link href="/app">App</Link><Link href="/admin/login">Admin</Link></nav>
     </footer>
   </div>
 }

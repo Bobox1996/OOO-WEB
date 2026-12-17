@@ -124,7 +124,7 @@ function AppLoginForm() {
 
     // Save the email on successful login
     saveEmail(email)
-    router.push('/app')
+    router.push('/app/dashboard')
     router.refresh()
   }
 

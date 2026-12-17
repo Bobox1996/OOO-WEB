@@ -1,0 +1,77 @@
+.page {
+  min-height: 100svh;
+  padding: clamp(18px, 4vw, 56px);
+  color: #202125;
+  background: #f7f6f1;
+}
+.page header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+}
+.page header a:hover { text-decoration: underline }
+.page section { max-width: 960px; margin: clamp(32px, 12vh, 144px) auto 0 }
+.page h1 { margin-bottom: .6em; font: 460 clamp(32px, 5vw, 54px)/1 var(--font-title) }
+.picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 2.4vw, 28px);
+  align-content: center;
+  font-family: var(--studio-font);
+}
+.picker a {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: #202125;
+  border: 1px solid #2223;
+  background: #fffefa;
+  border-radius: 7px;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+.picker a:is([data-active=true], :focus-visible),
+.picker[data-console=false] a:hover {
+  color: white;
+  background: #202125;
+  border-color: #202125;
+}
+.picker a:focus-visible { outline: 3px solid #fc5520; outline-offset: 2px }
+.picker svg { display: block; width: 100%; background: #eee }
+.caption { display: grid; align-content: center; gap: 8px; padding: 15px }
+.title { font: 460 clamp(19px, 2.35vw, 26px)/1.08 var(--font-title) }
+.version { display: flex; justify-content: space-between; font-size: 12px }
+.picker[data-console=true] {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #f7f6f1;
+  padding: 3cqw;
+  gap: 2cqw;
+  align-content: safe center;
+  scrollbar-width: thin;
+}
+.picker[data-console=true] .caption { padding: 1.5cqw; gap: 1cqw }
+.picker[data-console=true] .title { font-size: max(12px, 2.37cqw) }
+.picker[data-console=true] .version { font-size: max(9px, 1.48cqw) }
+@media (max-width: 700px) and (orientation: portrait), (max-width: 520px) {
+  .picker, .picker[data-console=true] { grid-template-columns: 1fr; gap: 12px }
+  .picker a { flex-direction: row }
+  .picker svg { width: 35%; flex-shrink: 0 }
+  .picker .caption, .picker[data-console=true] .caption { flex: 1; gap: 8px; padding: 12px }
+  .picker .title { font-size: clamp(14px, 6vw - 4px, 19px) }
+  .picker[data-console=true] .title { font-size: clamp(14px, 6vw - 4px, 24px) }
+  .picker[data-console=true] .version { font-size: 11px }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .page section { margin-top: 12px }
+  .picker[data-console=true] { padding: 10px; gap: 8px }
+  .picker[data-console=true] .caption { padding: 7px; gap: 4px }
+  .picker[data-console=true] .title { font-size: clamp(12px, 1.9vw, 18px) }
+}
+
+@media (max-width: 520px) and (orientation: landscape) {
+  .picker[data-console=true] svg { width: 25% }
+}

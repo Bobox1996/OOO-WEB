@@ -1,3 +1,4 @@
+import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import type { CameraMode, EnvironmentState, Quality, RuntimeStats, WeatherKind } from './types';
 import { SITE_ELEVATION } from './types';
@@ -62,7 +63,13 @@ const moments: { name: string; time: number; weather: WeatherKind; cloudDensity:
 
 export function EnvironmentUI(props: Props) {
   const { state, camera, stats, photography, onChange, onCamera, onPhoto, onReset, onCapture, onFullscreen, onMove, notice } = props;
+  const isPublic = usePathname().startsWith('/app/');
   const [panel, setPanel] = useState(false);
+  const backLink = isPublic
+    ? <a className={styles.backLink} href="/app" aria-label="Back to apps">← APPS</a>
+    : <a className={styles.backLink} href="/admin/app" aria-label="Back to OOO experiments">OUT OF OFFICE</a>;
+  if (isPublic && (stats.loading || stats.error)) return backLink;
+
   const temperature = Math.round(-11 + 5 * Math.cos((state.time - 14) / 12 * Math.PI) - (state.weather === 'Snowstorm' ? 5 : 0));
   const weatherPreset = (weather: WeatherKind) => {
     const patch: Partial<EnvironmentState> = { weather };
@@ -77,7 +84,7 @@ export function EnvironmentUI(props: Props) {
   return <div className={styles.interface}>
     <header className={styles.header}>
       <div className={styles.identity}>
-        <div className={styles.eyebrow}><Icon name="mountain" size={22}/><span><a className={styles.backLink} href="/admin/app" aria-label="Back to OOO experiments">OUT OF OFFICE</a> <span className={styles.separator}>/</span> ALPINE STUDIES</span></div>
+        <div className={styles.eyebrow}><Icon name="mountain" size={22}/><span>{backLink} <span className={styles.separator}>/</span> ALPINE STUDIES</span></div>
         <h1>Mountain Cabin<span className={styles.titleDot}>.</span></h1>
         <p>A small place in a vast world.</p>
       </div>

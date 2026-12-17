@@ -156,7 +156,7 @@ export default function DriveIn({projects,members,vision,intro,unavailable}:{
         <dt>At VISION</dt><dd>Use the ticket machine to collect a ticket with the studio’s vision.</dd></dl>
       {intro&&<p className={s.studioIntro}>{intro}</p>}
       <nav className={s.links} aria-label="Studio directory"><Link href="/works">Project index ↗</Link><Link href="/team">Team ↗</Link><Link href="/vision">Vision ↗</Link>
-        <a href="mailto:office@out-of-office.design">Contact ↗</a><Link href="/app/login">App ↗</Link><Link href="/admin/login">Admin ↗</Link></nav>
+        <a href="mailto:office@out-of-office.design">Contact ↗</a><Link href="/app">App ↗</Link><Link href="/admin/login">Admin ↗</Link></nav>
     </Modal>}
     {overlay==='deck'&&<Modal title="Vehicle touchscreen" close={close}>
       <ProjectDeck projects={projects} index={index} select={select} program={()=>setOverlay('programme')} screen={()=>setOverlay('screen')} unavailable={unavailable}/>

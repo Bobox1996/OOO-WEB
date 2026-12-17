@@ -40,13 +40,12 @@ export default function AppNav() {
   }
 
   const navItems = [
-    { href: '/app', label: 'Dashboard' },
+    { href: '/app/dashboard', label: 'Dashboard' },
     { href: '/app/design', label: 'Design' },
     { href: '/app/history', label: 'History' },
   ]
 
   const isActive = (href: string) => {
-    if (href === '/app') return pathname === '/app'
     return pathname.startsWith(href)
   }
 
@@ -54,7 +53,7 @@ export default function AppNav() {
     <header className="fixed top-0 left-0 right-0 z-50 bg-white border-b border-black/10">
       <div className="flex items-center justify-between px-6 py-4">
         <div className="flex items-center gap-6 md:gap-12">
-          <Link href="/app" aria-label="Out Of Office app dashboard">
+          <Link href="/app/dashboard" aria-label="Out Of Office app dashboard">
             <StudioLogo />
           </Link>
           

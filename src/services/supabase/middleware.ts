@@ -1,7 +1,11 @@
+import { isPublicAppPath } from '@/lib/public-apps'
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 export async function updateSession(request: NextRequest) {
+  // The studio picker and its published experiments need no account or session.
+  if (isPublicAppPath(request.nextUrl.pathname)) return NextResponse.next()
+
   let supabaseResponse = NextResponse.next({
     request,
   })
@@ -87,7 +91,7 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
-  // Protect app routes
+  // Personal assets, pattern editors and history remain private.
   if (request.nextUrl.pathname.startsWith('/app')) {
     if (request.nextUrl.pathname === '/app/login') {
       // Allow access to login page
@@ -102,7 +106,7 @@ export async function updateSession(request: NextRequest) {
         if (appUser && !appUser.stopped) {
           // Redirect authorized (and not stopped) app users to app
           const url = request.nextUrl.clone()
-          url.pathname = '/app'
+          url.pathname = '/app/dashboard'
           return NextResponse.redirect(url)
         }
         // If not authorized or stopped, let them stay on login page (they'll see error)
