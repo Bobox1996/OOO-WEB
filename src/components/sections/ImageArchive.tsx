@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import Image from '@/components/sections/PortfolioImage'
+import ArchiveImage from './ArchiveImage'
 import type { CatalogProject } from '@/lib/portfolio'
 
 function randomSource(seed: number) {
@@ -30,7 +30,7 @@ export default function ImageArchive({ projects, seed }: { projects: CatalogProj
           <Link href={'/project/' + project.id} prefetch={false} aria-label={'Open ' + project.title}
             className={'archive-print' + (cover ? ' cover-print' : '')}
             style={{ width: size + '%', marginInlineStart: ((100 - size) * inset) + '%', marginTop: 'calc(' + drop + ' * var(--archive-drop))' }}>
-            <Image src={image.url} alt={project.title} width={1000} height={750}
+            <ArchiveImage src={image.url} alt={project.title} width={1000} height={750}
               sizes="(max-width: 650px) 90vw, 48vw" loading="lazy" />
           </Link>
         </div>

@@ -1,6 +1,6 @@
 'use client'
 
-import Image from '@/components/sections/PortfolioImage'
+import ArchiveImage from './ArchiveImage'
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { folio, type CatalogProject } from '@/lib/portfolio'
@@ -166,7 +166,7 @@ export default function ProjectArcade({ projects, onStand, onHit, active }: {
       <div className="arcade-world">
         <div className="cover-strip">{projects.map((p, i) =>
           <Link href={'/project/' + p.id} prefetch={false} className={'cover-block' + (active === i ? ' under-cat' : '')} key={p.id} aria-label={'Open ' + p.title}>
-            {p.cover ? <Image draggable={false} fill sizes="180px" src={p.cover.url} alt={p.title} /> : <span className="no-thumb">{p.title}</span>}
+            {p.cover ? <ArchiveImage draggable={false} fill sizes="180px" src={p.cover.url} alt={p.title} /> : <span className="no-thumb">{p.title}</span>}
             <span className="cover-no">{folio(i)}</span>
           </Link>)}</div>
         <div ref={cat} className="pixel-cat" aria-hidden="true"><PixelCat /></div>

@@ -107,6 +107,8 @@
 .archive-row { display: flex; gap: clamp(20px, 4.2vw, 90px); align-items: start; }
 .archive-cell { flex: 1; min-width: 0; }
 .archive-print { display: block; }
+.archive-placeholder { display: block; aspect-ratio: 4/3; max-height: 68svh; }
+.cover-block .archive-placeholder { position: absolute; inset: 0; aspect-ratio: auto; }
 .archive-print img { width: 100%; height: auto; max-height: 68svh; object-fit: contain; object-position: center; }
 .cover-print img { max-height: 83svh; }
 .archive-print:hover img { opacity: .85; }
