@@ -82,4 +82,4 @@ async function build() {
 }
 
 // A storage outage must not prevent unrelated routes from building.
-build().catch(error => console.warn('Using live console images:', error.message))
+await build().catch(error => console.warn('Using live console images:', error.message))

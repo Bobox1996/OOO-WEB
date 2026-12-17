@@ -105,7 +105,9 @@ function Photo({ url, title, cover, onReady }: {
   const [state, setState] = useState<'preview' | 'original' | 'failed'>('preview')
   if (state === 'failed') return <span>Image unavailable</span>
   const original = state === 'original'
-  return <Image src={original ? url : cover?.src ?? url} alt={title} fill
+  // Keep Next's deployment query from making this a different cache key
+  // than the versioned URL already fetched by the WebGL label.
+  return <Image src={url} overrideSrc={original ? undefined : cover?.src} alt={title} fill
     style={{ objectFit: 'cover', objectPosition: 'var(--photo-position)' }}
     unoptimized={!!cover || original} sizes={cover ? undefined : sizes}
     placeholder={cover?.placeholder} loading="eager" fetchPriority="high"

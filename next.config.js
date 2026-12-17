@@ -26,4 +26,11 @@ const nextConfig = {
   },
 };
 
-module.exports = nextConfig;
+module.exports = async (phase) => {
+  // Run before Next collects static files, even when the host invokes
+  // next build directly and skips npm lifecycle scripts.
+  if (phase === "phase-production-build") {
+    await import("./scripts/prepare-console-covers.mjs");
+  }
+  return nextConfig;
+};
