@@ -3,13 +3,14 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import Image from 'next/image'
 import StudioLogo from '@/components/layout/StudioLogo'
+import { useReaderFullscreen } from '@/hooks/useReaderFullscreen'
 import { folio } from '@/lib/portfolio'
 import { settings, wrap, type Cover, type Key, type Project } from './settings'
 import type { Machine } from './scene'
 import ConsoleLoader from './ConsoleLoader'
 import styles from './console.module.css'
 
-type View = 'Team' | 'App' | 'Project' | null
+type View = 'Team' | 'Profile' | 'App' | 'Project' | null
 const { display, face } = settings
 const displayBox = {
   left: (1 - display.width / face.width) * 50 + '%',
@@ -50,28 +51,14 @@ function makeClick() {
 // Only non-cover gallery photos need a responsive Next Image request.
 const sizes = '(max-aspect-ratio: 25/26) min(74vw, 62vh), min(48vw, 80vh)'
 
-// Keep the actual pages and authentication inside the display. Compact their
-// repeated site navigation only in this embedded document.
-function fitReader(frame: HTMLIFrameElement) {
+// Only the embedded app needs compact form controls.
+function fitApp(frame: HTMLIFrameElement) {
   const doc = frame.contentDocument
   if (!doc) return
   const sheet = doc.createElement('style')
   sheet.textContent = `
     html { overscroll-behavior: contain }
-    .portfolio .studio-head, .portfolio .back-link, .portfolio .site-foot { display: none }
-    .portfolio { --type-display: 21px; --type-body: 13px; --type-caption: 10px }
-    .portfolio .folio-page { padding-top: 12px }
-    .portfolio .folio-heading h1, .portfolio .studio-intro h1, h1.text-display {
-      font-weight: 440;
-      letter-spacing: normal; line-height: 1.06
-    }
-    .portfolio .studio-intro { border: 0; padding-top: 2px; gap: 12px }
-    @media (max-width: 480px) {
-      .portfolio { --gutter: 12px; --type-display: 15px; --type-body: 11px; --type-caption: 9px }
-      .portfolio .studio-intro { gap: 7px }
-      .portfolio .folio-heading { padding-bottom: 8px }
-      .portfolio .project-facts { gap: 9px 18px; padding: 8px 0 12px }
-    }
+    h1.text-display { font-weight: 440; letter-spacing: normal; line-height: 1.06 }
   `
   if (doc.location.pathname === '/app/login') sheet.textContent += `
     header { display: none }
@@ -120,14 +107,20 @@ function Screen({ project, photo, view, close, open, next, onPhotoReady }: {
 }) {
   const url = project.images[photo]
   const title = project.title
-  return <div className={styles.screen} style={displayBox} data-project={project.id}>
+  const reader = view === 'Profile' ? 'Team' : view
+  const preview = reader === 'Project' && project.cover?.placeholder ? project.cover.src : null
+  const expanded = view === 'Project' || view === 'Profile'
+  return <div className={styles.screen} style={expanded ? undefined : displayBox} data-project={project.id}>
     <div className={styles.preview} hidden={!!view}>
-      <button className={styles.photo} onClick={project.images.length > 1 ? next : open}
-        aria-label={project.images.length > 1 ? 'Next image' : 'Open project'}>
-        {url ? <Photo key={url} url={url} title={title} cover={photo === 0 ? project.cover : undefined}
-          onReady={onPhotoReady} /> : <span>Image unavailable</span>}
-        {project.images.length > 1 && <span className={styles.photoIndex}>{folio(photo)} / {folio(project.images.length - 1)}　→</span>}
-      </button>
+      <div className={styles.photo}>
+        <button className={styles.cover} onClick={open} aria-label="Open project">
+          {url ? <Photo key={url} url={url} title={title} cover={photo === 0 ? project.cover : undefined}
+            onReady={onPhotoReady} /> : <span>Image unavailable</span>}
+        </button>
+        {project.images.length > 1 && <button className={styles.photoIndex} onClick={next} aria-label="Next image">
+          {folio(photo)} / {folio(project.images.length - 1)}　→
+        </button>}
+      </div>
       <button className={styles.info} onClick={open} aria-label={'Open ' + title}>
         <span className={styles.category}>{project.category}</span>
         <span className={styles.title} data-long={title.length > 33}>{title}</span>
@@ -135,12 +128,19 @@ function Screen({ project, photo, view, close, open, next, onPhotoReady }: {
         <span className={styles.open} aria-hidden="true">↗</span>
       </button>
     </div>
-    {view && <div className={styles.reader}>
-      <div className={styles.exit}>
+    {reader && <div className={styles.reader}>
+      {view !== 'Profile' && <div className={styles.exit}>
         <button onClick={close}>← &nbsp; Back to cartridge</button>
         {view === 'Team' && <a href="/team">Full screen ↗</a>}
-      </div>
-      <iframe key={view} title={view} onLoad={e => fitReader(e.currentTarget)} src={view === 'Project' ? '/project/' + project.id : view === 'Team' ? '/team?console=1' : '/app'} />
+        {view === 'Project' && <span><kbd>B</kbd> / <kbd>Esc</kbd></span>}
+      </div>}
+      <iframe key={reader} title={reader}
+        style={preview ? { background: 'center / contain no-repeat url("' + preview + '")' } : undefined}
+        onLoad={e => {
+          if (reader === 'App') fitApp(e.currentTarget)
+          if (reader === 'Project') e.currentTarget.focus()
+        }}
+        src={reader === 'Project' ? '/project/' + project.id + '?console=1' : reader === 'Team' ? '/team?console=1' : '/app'} />
     </div>}
   </div>
 }
@@ -164,7 +164,14 @@ export default function Console({ projects }: { projects: Project[] }) {
   const blocked = status === 'loading' || status === 'failed'
   const enable3D = model === 'loading' || model === 'ready'
   const count = projects.length
-  const project = projects[loaded]
+  const team = view === 'Team' || view === 'Profile'
+  const expanded = view === 'Project' || view === 'Profile'
+  const project = projects[view === 'Project' ? selected : loaded]
+  useReaderFullscreen(expanded, () => press('KeyB'))
+
+  useEffect(() => {
+    machine.current?.setTeamMode(team)
+  }, [team])
 
   useEffect(() => {
     const sound = makeClick()
@@ -201,6 +208,7 @@ export default function Console({ projects }: { projects: Project[] }) {
       })
       if (!alive) return scene.dispose()
       machine.current = scene
+      scene.setTeamMode(host.dataset.team === 'true')
       scene.select(goal.current)
     }).catch(error => { console.warn('Console model unavailable', error); fail() })
     return () => {
@@ -235,19 +243,21 @@ export default function Console({ projects }: { projects: Project[] }) {
   }
 
   useEffect(() => {
-    if (view !== 'Team') return
-    const exit = (event: MessageEvent) => {
-      if (event.origin === location.origin && event.source === faceRef.current?.querySelector('iframe')?.contentWindow
-        && event.data?.type === 'ooo:team-exit') setView(null)
+    if (!team && view !== 'Project') return
+    const message = (event: MessageEvent) => {
+      if (event.origin !== location.origin || event.source !== faceRef.current?.querySelector('iframe')?.contentWindow) return
+      const type = event.data?.type
+      if (team && type === 'ooo:team-profile') setView(event.data.open ? 'Profile' : 'Team')
+      if ((team && type === 'ooo:team-exit') || (view === 'Project' && type === 'ooo:project-exit')) setView(null)
     }
-    window.addEventListener('message', exit)
-    return () => window.removeEventListener('message', exit)
-  }, [view])
+    window.addEventListener('message', message)
+    return () => window.removeEventListener('message', message)
+  }, [team, view])
 
   function press(key: Key, direction = 1) {
     machine.current?.press(key)
     if (key === 'Body') return
-    if (view === 'Team' && key !== 'Team' && key !== 'App') {
+    if (team && key !== 'Team' && key !== 'App') {
       const action = key === 'Crank' ? (direction < 0 ? 'Left' : 'Right') : key
       if (key === 'Crank') machine.current?.turn(direction)
       faceRef.current?.querySelector('iframe')?.contentWindow?.postMessage({ type: 'ooo:team', action }, location.origin)
@@ -257,7 +267,7 @@ export default function Console({ projects }: { projects: Project[] }) {
     if (key === 'Up' || key === 'Down' || key === 'Crank') return select(key === 'Up' ? -1 : 1)
     click()
     if (key === 'Team' || key === 'App') setView(v => v === key ? null : key)
-    if (key === 'KeyA') setView(v => v === 'Project' ? null : 'Project')
+    if (key === 'KeyA') setView('Project')
     if (key === 'KeyB') {
       if (view) setView(null)
       else browse(-1)
@@ -277,10 +287,11 @@ export default function Console({ projects }: { projects: Project[] }) {
       a: 'KeyA', b: 'KeyB', Escape: 'KeyB',
     }
     const key = keys[e.key]
-    if (!key) return
+    if (!key || (view === 'Project' && key !== 'KeyB')) return
+    if (e.repeat && (key === 'KeyB' || key === 'KeyA')) return
     e.preventDefault()
     const inRail = rail.current?.contains(e.target as Node)
-    if (view !== 'Team' && inRail && (key === 'Left' || key === 'Right')) select(key === 'Left' ? -1 : 1)
+    if (!team && inRail && (key === 'Left' || key === 'Right')) select(key === 'Left' ? -1 : 1)
     else press(key)
     if (inRail) (rail.current?.children[wrap(goal.current, count)] as HTMLElement)?.focus({ preventScroll: true })
   })
@@ -317,11 +328,11 @@ export default function Console({ projects }: { projects: Project[] }) {
   }
 
   const consoleView = <main inert={blocked} ref={stage} className={styles.stage}
-    data-render={status} data-selected={selected}
+    data-render={status} data-selected={selected} data-team={team} data-expanded={expanded}
     data-loaded={loaded} style={{ backgroundColor: settings.background }}
     onPointerDownCapture={() => { if (!muted) audio.current?.unlock() }}
     onWheel={e => {
-      if (e.ctrlKey || e.metaKey || (e.target as HTMLElement).closest('iframe')) return
+      if (expanded || e.ctrlKey || e.metaKey || (e.target as HTMLElement).closest('iframe')) return
       const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
       if (!delta) return
       const w = wheel.current, time = performance.now(), dir = Math.sign(delta)
@@ -374,7 +385,7 @@ export default function Console({ projects }: { projects: Project[] }) {
       </button>
       <div className={styles.serial}>OOO–01</div>
     </div>
-    <div className={styles.rail} aria-label="Project cartridges" role="group" ref={rail}
+    <div className={styles.rail} aria-label="Project cartridges" role="group" ref={rail} inert={team || expanded}
       onPointerDown={e => { swipe.current = { x: e.clientX, y: e.clientY, moved: false } }}
       onPointerCancel={() => { swipe.current = null }}
       onPointerMove={e => {
@@ -397,12 +408,14 @@ export default function Console({ projects }: { projects: Project[] }) {
             if (e.pointerType !== 'touch' || swipe.current?.moved) return
             lastTap.current = performance.now()
             machine.current?.touch(i)
-            select(diff)
+            if (!diff && !view) press('KeyA')
+            else select(diff)
           }}
           onClick={e => {
             if (e.detail && (swipe.current?.moved || performance.now() - lastTap.current < 450)) return
             machine.current?.touch(i)
-            select(diff)
+            if (!diff && !view) press('KeyA')
+            else select(diff)
           }}
           style={{ '--offset': diff, '--plastic': settings.palette[i % settings.palette.length] } as React.CSSProperties}>
           {status === 'flat' && Math.abs(diff) < 4 && <span className={styles.flatLabel}>{folio(i)} · {p.title}</span>}

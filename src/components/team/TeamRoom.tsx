@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
+import { useReaderFullscreen } from '@/hooks/useReaderFullscreen'
 import { Carousel } from './Carousel'
 import { useControls } from './useControls'
 import { categories, costume, distance, inLanguage, mod, names, preview, readLook, type Language, type Look, type Member, type Slot } from './roster'
@@ -69,25 +70,39 @@ function Details({ member, content, language, setLanguage, close }: {
   setLanguage: (value: Language) => void; close: () => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  const [portrait, setPortrait] = useState(member?.portrait_url)
+  const [portrait, setPortrait] = useState(member?.backupPortrait || member?.portrait_url)
+  // Show the bundled cutout immediately while the current CMS photo loads.
+  useEffect(() => {
+    if (!member?.portrait_url || !member.backupPortrait || member.portrait_url === member.backupPortrait) return
+    const photo = new window.Image()
+    photo.onload = () => setPortrait(member.portrait_url)
+    photo.src = member.portrait_url
+    return () => { photo.onload = null }
+  }, [member])
   useEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
     return () => dialog.close()
   }, [])
   const [primary, secondary] = member ? names(member) : ['OUT OF OFFICE', '在野实践']
-  return <dialog ref={ref} className={styles.details} aria-label={primary} onCancel={close}
+  const paragraphs = member ? content.split(/\n\s*\n/) : [content]
+  return <dialog ref={ref} className={member ? styles.memberSheet : styles.details} aria-label={primary} onCancel={close}
     onClick={e => { if (e.target === e.currentTarget) close() }}>
     <article>
       <header>
+        {member && <button className={styles.back} onClick={close} aria-label="Close"><Arrow direction={-1}/> TEAM</button>}
         <LanguageSwitch language={language} setLanguage={setLanguage} />
-        <button className={styles.close} onClick={close} aria-label="Close">×</button>
+        {!member && <button className={styles.close} onClick={close} aria-label="Close">×</button>}
       </header>
       <div key={language} className={styles.reading}>
-        {portrait && <Image src={portrait} unoptimized width={260} height={320} alt={primary}
-          onError={() => setPortrait(portrait === member?.backupPortrait ? null : member?.backupPortrait)} />}
-        <h2>{primary} <span>{secondary}</span></h2>
-        <p lang={language}>{content}</p>
+        {portrait && <div className={styles.portrait}>
+          <Image src={portrait} unoptimized width={420} height={420} alt={primary} loading="eager"
+            onError={() => setPortrait(portrait === member?.backupPortrait ? null : member?.backupPortrait)} />
+        </div>}
+        <div>
+          <h2>{primary} <span lang="zh">{secondary}</span></h2>
+          {paragraphs.map((paragraph, i) => <p key={i} lang={language}>{paragraph}</p>)}
+        </div>
       </div>
     </article>
   </dialog>
@@ -110,6 +125,15 @@ export default function TeamRoom({ members, intro, embedded, unavailable }: Prop
   const [role, summary] = bio.split(/\n\s*\n/)
   const change = (delta: number) => setCursor(v => v + delta)
   const profile = () => setDetail('member')
+  const readingProfile = detail === 'member'
+  useReaderFullscreen(readingProfile, () => setDetail(null))
+
+  // Keep this same frame and its cursor, outfit and language alive as the
+  // console enlarges the selected profile and returns to the roster.
+  useEffect(() => {
+    if (!embedded || parent === window) return
+    parent.postMessage({ type: 'ooo:team-profile', open: readingProfile }, location.origin)
+  }, [embedded, readingProfile])
 
   useEffect(() => {
     const load = () => setLooks(Object.fromEntries(members.map(m => [m.id, readLook(m.id)])))

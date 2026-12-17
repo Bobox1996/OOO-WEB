@@ -57,6 +57,7 @@ export async function createMachine(host: HTMLElement, panel: HTMLElement, rail:
   body.add(active)
   let width = 0, height = 0, l = layout(0,0)
   let frame = 0, last = 0, closed = false
+  let zoom = 0, zoomGoal = 0
   let target = 0, scroll = 0, spin = 0, spinGoal = 0
   let pressed: Key | null = null, pressedAt = -1000
   let touched = -1, touchedAt = -1000
@@ -71,6 +72,7 @@ export async function createMachine(host: HTMLElement, panel: HTMLElement, rail:
   function getCard(index: number) {
     if (!cards.has(index)) {
       const model = cartridge(template, projects[index], index, fonts, invalidate)
+      model.visible = false
       model.add(railShadow.clone())
       cards.set(index, model)
       scene.add(model)
@@ -89,20 +91,26 @@ export async function createMachine(host: HTMLElement, panel: HTMLElement, rail:
     active.clear().add(card)
   }
 
+  function frameConsole() {
+    l = layout(width, height, smooth(zoom))
+    camera.fov = 2 * Math.atan(height / (2 * l.unit * pose.distance)) * 180 / Math.PI
+    camera.setViewOffset(width,height,width/2-l.x,height/2-l.y,width,height)
+  }
+
   function resize() {
     width = host.clientWidth
     height = host.clientHeight
-    l = layout(width, height)
+    if (!width || !height) return
+    frameConsole()
     renderer.setPixelRatio(Math.min(window.devicePixelRatio,
       l.portrait ? settings.pixelRatio.phone : settings.pixelRatio.desktop))
     renderer.setSize(width,height)
-    camera.fov = 2 * Math.atan(height / (2 * l.unit * pose.distance)) * 180 / Math.PI
-    camera.setViewOffset(width,height,width/2-l.x,height/2-l.y,width,height)
     invalidate()
   }
 
   function positionRail(time: number) {
     cards.forEach(card => { card.visible = false })
+    if (l.focus === 1) return
     const limit = Math.ceil((l.portrait ? width : height) / l.spacing / 2)
     const centre = Math.round(scroll)
     const used = new Set<number>()
@@ -144,7 +152,7 @@ export async function createMachine(host: HTMLElement, panel: HTMLElement, rail:
   // and never commit a superseded insertion to the screen.
   function transport(time: number) {
     const wanted = wrap(target,count)
-    if (motion.matches) {
+    if (motion.matches || l.focus === 1) {
       if (physical !== wanted) install(wanted)
       latch()
     } else if (phase === 'idle' && physical !== wanted) {
@@ -173,12 +181,17 @@ export async function createMachine(host: HTMLElement, panel: HTMLElement, rail:
         if (t === 1) latch()
       }
     }
+    // Retract the cartridge even if Team interrupts a swap. Once hidden,
+    // the transport can latch the latest selection without moving the body.
+    travel *= 1 - l.focus
+    lifted *= 1 - l.focus
     // Make room to pull the card clear, even in a narrow phone viewport.
     const scale = l.portrait ? lerp(1, Math.min(1, width / (10.7*l.unit)), travel) : 1
     body.scale.setScalar(scale)
     body.position.x = l.portrait ? Math.min(0, (width - l.x) / l.unit - 6.45*scale) * travel : 0
     active.position.copy(inside).lerp(out, travel)
-    active.visible = true
+    active.position.x -= .5 * l.focus
+    active.visible = l.focus < 1
     active.rotation.set(0,0,0)
     active.scale.setScalar(1)
     if (lifted) {
@@ -203,9 +216,14 @@ export async function createMachine(host: HTMLElement, panel: HTMLElement, rail:
 
   function draw(now: number) {
     frame = 0
-    if (closed) return
-    const dt = Math.min(65, now - last)
+    if (closed || !width || !height) return
+    const dt = T.MathUtils.clamp(now - last, 0, 65)
     last = now
+    if (zoom !== zoomGoal) {
+      const step = (zoomGoal ? dt : -dt) / timing.team
+      zoom = motion.matches ? zoomGoal : T.MathUtils.clamp(zoom + step, 0, 1)
+      frameConsole()
+    }
     const damp = (from: number,to: number,tau: number) => motion.matches || Math.abs(to-from) < .001 ?
       to : lerp(from,to,1 - Math.exp(-dt/tau))
     scroll = damp(scroll,target,timing.snap)
@@ -215,8 +233,9 @@ export async function createMachine(host: HTMLElement, panel: HTMLElement, rail:
     const elapsed = now - pressedAt
     const touch = motion.matches ? 0 : bounce(elapsed)
     const push = Math.max(0,1 - elapsed/165)
-    body.rotation.set(pose.pitch + (pressed === 'Body' ? .054*touch : 0),
-      pose.yaw + (pressed === 'Body' ? .093*touch : 0),pose.roll)
+    const tilt = 1 - l.focus
+    body.rotation.set((pose.pitch + (pressed === 'Body' ? .054*touch : 0)) * tilt,
+      (pose.yaw + (pressed === 'Body' ? .093*touch : 0)) * tilt,pose.roll * tilt)
     rocker.rotation.x = pressed === 'Up' ? -push*.122 : pressed === 'Down' ? push*.122 : 0
     rocker.rotation.y = pressed === 'Left' ? -push*.122 : pressed === 'Right' ? push*.122 : 0
     for (const { part, name, z } of keys) part.position.z = z - (pressed === name ? push*.067 : 0)
@@ -230,7 +249,7 @@ export async function createMachine(host: HTMLElement, panel: HTMLElement, rail:
       revealed = true
       onReady()
     }
-    if (scroll !== target || spin !== spinGoal || phase !== 'idle' || physical !== wrap(target,count)
+    if (zoom !== zoomGoal || scroll !== target || spin !== spinGoal || phase !== 'idle' || physical !== wrap(target,count)
       || elapsed < 500 || now - touchedAt < 500) invalidate()
   }
 
@@ -241,6 +260,12 @@ export async function createMachine(host: HTMLElement, panel: HTMLElement, rail:
   resize()
   motion.addEventListener('change',invalidate)
   return {
+    setTeamMode(enabled: boolean) {
+      if (zoomGoal === Number(enabled)) return
+      zoomGoal = Number(enabled)
+      last = performance.now()
+      invalidate()
+    },
     select(position: number) {
       spinGoal += (position-target) * Math.PI * 2
       target = position

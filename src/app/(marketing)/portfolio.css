@@ -117,6 +117,7 @@
 .site-foot { margin: 0 var(--gutter); padding: 18px 0; font-size: var(--type-caption); }
 .site-foot nav { display: flex; gap: 15px; }
 .site-foot a:hover, .back-link:hover, .archive-head a:hover { text-decoration: underline; }
+.portfolio:has(> .folio-page[data-embedded=true]) > :is(.studio-head, .site-foot) { display: none; }
 .folio-page { margin: 0 var(--gutter); padding: 25px 0 clamp(45px, 6vw, 120px); min-height: 78vh; }
 .back-link { display: inline-block; margin-bottom: 28px; }
 .folio-heading { display: flex; align-items: start; justify-content: space-between; gap: 14px; padding-bottom: 22px; border-bottom: 1.5px solid var(--ink); }

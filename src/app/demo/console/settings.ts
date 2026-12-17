@@ -19,25 +19,31 @@ export const settings = {
   slot: { x: 3.018, y: 1.915, clearance: 5.04 },
   palette: ['#ff5729', '#21cba1', '#618eff', '#fbb51c', '#b68fe7', '#52c5dd', '#ff829a'],
   rail: { spacing: 1.29, selectedScale: 1.105, width: 2.25, height: 1.65 },
-  timing: { eject: 190, return: 145, align: 210, insert: 195, snap: 115, crank: 145 },
+  timing: { eject: 190, return: 145, align: 210, insert: 195, snap: 115, crank: 145, team: 420 },
   pixelRatio: { phone: 2, desktop: 1.75 },
 }
 
 export const wrap = (position: number, length: number) => (position % length + length) % length
 
-export function layout(width: number, height: number) {
+export function layout(width: number, height: number, focus = 0) {
   const portrait = height >= width * 1.04
+  const mix = (from: number, to: number) => from + (to - from) * focus
   const unit = portrait ? Math.min(width / 9.08, height * .093) : Math.min(height * .12, width / 13.95)
+  // Face the LCD head-on for Team. The rotating grip projects up to 5.08
+  // units right of centre, so shift left only when centring would crop it.
+  const teamUnit = Math.min(width / 9.08, height / 7.08)
+  const teamX = Math.min(width / 2, width - 5.16 * teamUnit)
   const card = portrait ? Math.min(width * .42, height * .25) : Math.min(height * .272, width * .192)
   const spacing = portrait ? card * 1.2 : card * settings.rail.height / settings.rail.width * settings.rail.spacing
   const y = height * (portrait ? .36 : .486)
   // Centre the phone rail in the space below the housing, including on short screens.
   const housingBottom = y + settings.face.height * unit / 2
   return {
-    portrait, unit, card, spacing, y,
-    x: width * (portrait ? .437 : .344),
-    railX: width * (portrait ? .5 : .835),
-    railY: portrait ? (housingBottom + height) / 2 : height * .5,
+    portrait, focus, card, spacing, unit: mix(unit, teamUnit),
+    x: mix(width * (portrait ? .437 : .344), teamX),
+    y: mix(y, height / 2),
+    railX: portrait ? width * .5 : mix(width * .835, width + card * .72),
+    railY: portrait ? mix((housingBottom + height) / 2, height + card * .56) : height * .5,
   }
 }
 

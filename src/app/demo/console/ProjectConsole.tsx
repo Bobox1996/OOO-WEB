@@ -1,21 +1,10 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { getImageProps } from 'next/image'
 import { makeCatalog } from '@/lib/portfolio'
 import { createClient } from '@/services/supabase/server'
 import Console from './Console'
+import { covers } from './covers'
 import type { Cover } from './settings'
 import styles from './console.module.css'
-
-function readCovers(): Record<string, Cover> {
-  try {
-    return JSON.parse(readFileSync(join(process.cwd(), 'build/console-covers.json'), 'utf8'))
-  } catch {
-    return {}
-  }
-}
-
-const covers = readCovers()
 
 function consoleCover(url: string): Cover {
   // New uploads are live immediately. Both surfaces use the same single

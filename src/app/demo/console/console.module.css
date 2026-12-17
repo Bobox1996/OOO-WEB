@@ -101,6 +101,7 @@
 .preview, .reader { position: absolute; inset: 0 }
 .preview:not([hidden]) { display: flex; flex-direction: column }
 .photo { flex: 1; position: relative; width: 100%; background: #dededb; font-size: max(11px, 1.7cqw) }
+.cover { position: absolute; inset: 0; width: 100%; height: 100% }
 .photo img { --photo-position: 50% 36.5% }
 .category, .serial, .exit, .status { font-family: var(--studio-font) }
 .photoIndex {
@@ -149,6 +150,37 @@
 .reader { display: flex; flex-direction: column; background: white }
 .exit { display: flex; justify-content: space-between; align-items: center; background: #222; text-align: left; color: white; font-size: max(10px, 1.5cqw); padding: 1.2cqw 2cqw }
 .reader iframe { flex: 1; min-height: 0; width: 100%; border: 0 }
+
+/* The WebGL projection writes an inline transform to .face. Release its
+   containing block so the same document can fill the viewport without a reload. */
+.stage[data-expanded=true] .face {
+  transform: none !important;
+  container-type: normal;
+}
+.stage[data-expanded=true] .face > :not(.screen),
+.stage[data-expanded=true] .screen::after,
+.stage[data-expanded=true] .status { display: none }
+.stage[data-expanded=true] .screen {
+  position: fixed;
+  inset: 0;
+  border-radius: 0;
+  transform: none;
+}
+.stage[data-expanded=true] .reader { background: #fafaf7 }
+.stage[data-expanded=true] .reader iframe { overscroll-behavior: contain }
+.stage[data-expanded=true] .exit {
+  padding: env(safe-area-inset-top, 0px) clamp(18px, 3.4vw, 64px) 0;
+  background: #fafaf7;
+  color: #171815;
+  font-size: 13px;
+  text-transform: uppercase;
+}
+.stage[data-expanded=true] .exit button { min-height: 48px; text-transform: inherit }
+.stage[data-expanded=true] .exit button:hover { text-decoration: underline; text-underline-offset: .25em }
+.exit kbd { display: inline-block; padding: 0 5px; border: 1px solid #a6a59f; border-radius: 4px; font-size: 12px }
+@media (pointer: coarse) {
+  .exit > span { display: none }
+}
 .brand {
   position: absolute;
   display: flex; align-items: center; justify-content: center;
@@ -200,6 +232,9 @@
 .sound span { position: absolute; left: 56%; width: .96cqw; height: .96cqw; background: #ff6127; border-radius: 50% }
 .sound span[data-off=true] { left: 37%; background: #cbcbca }
 .rail { position: absolute; inset: 0 0 0 71%; touch-action: none }
+/* Keep its bounds measurable while hidden so the returning 3D cards and
+   their pointer targets agree, including in reduced-motion mode. */
+.rail[inert] { visibility: hidden }
 .rail button {
   position: absolute; border: none;
   touch-action: none;
@@ -245,11 +280,16 @@
   }
   .screen { border-radius: 1.55cqw }
 }
+.stage[data-render=flat][data-team=true] .face {
+  width: min(86vw,107dvh);
+  left: min(50%,calc(100% - min(57vw,71dvh)));
+  top: 50%;
+}
 @container (max-width: 520px) {
   .info { padding: 1.65cqw 6cqw 1.9cqw 2.25cqw }
   .title { font-size: max(14px, 3.65cqw) }
   .title[data-long=true] { font-size: max(13px, 3.32cqw) }
   .info .description { line-height: 1.18 }
-  .photoIndex { font-size: 11px }
+  .photoIndex { font-size: 11px; padding: 4px 6px }
   .photo img { --photo-position: 50% 34% }
 }

@@ -20,4 +20,4 @@ The script also runs with Python 3.11 and the `bpy==4.5.3` wheel. Coordinates in
 
 ## Controls
 
-Scroll, tap a cartridge or swipe the rack to change projects. Up and down select projects. Left and right change photos, or select projects while the rack has keyboard focus. A opens the project and B returns or shows the previous photo. Team and App toggle their respective pages. The small audio switch remembers its setting.
+Scroll, tap a cartridge or swipe the rack to change projects. Up and down select projects. Left and right change photos, or select projects while the rack has keyboard focus. A, the cover, the title and a second tap on the selected cartridge open the project full screen. The photo counter advances the preview. B or Escape returns to the same cartridge and photo. Team hides the cartridges and brings the console forward. App opens the embedded app. The small audio switch remembers its setting.

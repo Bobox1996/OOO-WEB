@@ -264,7 +264,7 @@
   display: grid;
   gap: 2cqh;
 }
-.rack header, .rack footer, .label, .details header { display: flex; justify-content: space-between; align-items: center }
+.rack header, .rack footer, .label, .details header, .memberSheet header { display: flex; justify-content: space-between; align-items: center }
 .rack h2 { font: 510 min(8cqw,6cqh)/1 var(--font-title) }
 .close { width: 1.4em; height: 1.2em; font-size: 1.7em; line-height: .9 }
 .label { line-height: 1.1; margin-bottom: 1cqh }
@@ -316,8 +316,63 @@
 .reading { max-height: 68dvh; overflow: auto; scrollbar-width: thin; overscroll-behavior: contain }
 .reading h2 { font-size: 1.65em; letter-spacing: -.025em; font-weight: 540; line-height: 1.14; margin: .3em 0 .6em }
 .reading h2 span { font-size: .67em; white-space: nowrap; letter-spacing: 0 }
-.reading img { width: min(28%,145px); height: auto; float: right; margin: 0 0 1em 1em; mix-blend-mode: multiply }
 .reading p { font-size: 1em; white-space: pre-line; line-height: 1.5; padding-right: .6em }
+
+/* Keep the return and language controls in view while the biography scrolls. */
+.memberSheet {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100dvh;
+  background: #f8f7f5;
+  color: var(--ink);
+}
+.memberSheet article {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr);
+  padding: env(safe-area-inset-top) var(--gutter) env(safe-area-inset-bottom);
+}
+.memberSheet header { min-height: clamp(48px,8dvh,76px); border-bottom: 1px solid var(--rule) }
+.back { display: flex; align-items: center; gap: 10px; min-height: 42px; font-size: 14px; font-weight: 600 }
+.back svg { width: 28px }
+.back:hover { color: var(--accent) }
+.memberSheet .reading {
+  display: grid;
+  grid-template-columns: minmax(0, 66ch);
+  justify-content: center;
+  align-items: center;
+  gap: clamp(24px,6vw,96px);
+  max-height: none;
+  padding-block: clamp(24px,6dvh,80px);
+  font-size: clamp(14px,1.14vw,18px);
+  overflow-wrap: anywhere;
+}
+.memberSheet .reading:has(.portrait) { grid-template-columns: min(35vw,72dvh,460px) minmax(0,66ch) }
+.portrait {
+  position: relative;
+  border-bottom: 1px solid var(--ink);
+  background: radial-gradient(circle closest-side at 50% 52%, #efdfd3 97%, transparent 97.5%);
+}
+.portrait img { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; object-position: center bottom; mix-blend-mode: multiply }
+.memberSheet h2 { margin: 0 0 .28em; font-size: clamp(32px,4.1vw,3.6em); line-height: 1.08 }
+.memberSheet h2 span { font-size: .45em; letter-spacing: .04em }
+.memberSheet p { padding: 0; margin-top: 1.2em }
+.memberSheet p:first-of-type { margin-top: 0; color: var(--accent); font-size: 1.08em; text-wrap: balance }
+@media (max-height: 540px) {
+  .portrait { position: sticky; top: 0; align-self: start }
+}
+@media (max-width: 660px) {
+  .memberSheet .reading:has(.portrait) { grid-template-columns: minmax(0,1fr); align-content: safe center; gap: 22px; padding-block: 24px }
+  .portrait { position: static; width: min(60vw, max(150px,30dvh)); margin: auto }
+  .memberSheet h2 { font-size: clamp(25px,8vw,44px) }
+  .memberSheet h2, .memberSheet p:first-of-type { text-align: center }
+}
 
 @media (max-height: 850px) {
   .intro { margin-top: 2.6vh }
@@ -415,8 +470,7 @@
   .details header { padding-bottom: .4em }
   .details article { font-size: 11px; padding: 7px 13px }
   .reading { max-height: calc(92dvh - 43px) }
-  .reading img { width: 24% }
-  .reading h2 { font-size: 1.38em }
+  .details .reading h2 { font-size: 1.38em }
 }
 @media (max-height: 270px) {
   .statement span { -webkit-line-clamp: 2 }

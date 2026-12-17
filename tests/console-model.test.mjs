@@ -16,6 +16,7 @@ const body = await model('console')
 const card = await model('cartridge')
 const bounds = name => new Box3().setFromObject(body.getObjectByName(name), true)
 const { slot, face, display } = settings
+const viewports = [[1440,900],[1280,720],[1024,790],[844,390],[390,844],[375,667],[320,568],[768,1024],[800,832]]
 
 test('display projection matches the Blender LCD and clears the front glass', () => {
   const lcd = bounds('LCD')
@@ -45,7 +46,7 @@ test('cartridge fits the right-hand slot and fully clears it before rotating', (
 })
 
 test('the housing and selected card stay in frame and neighbouring cartridges remain visible', () => {
-  for (const [width,height] of [[1440,900],[1280,720],[1024,790],[844,390],[390,844],[375,667],[320,568],[768,1024],[800,832]]) {
+  for (const [width,height] of viewports) {
     const l = layout(width,height)
     const {x,y,size} = cardPosition(l,0)
     const h = size * settings.rail.height / settings.rail.width
@@ -67,4 +68,39 @@ test('the housing and selected card stay in frame and neighbouring cartridges re
   }
   assert.equal(wrap(-1,34),33)
   assert.equal(wrap(103,34),1)
+})
+
+test('Team fills the viewport with the console, keeps the crank accessible and clears the rail', () => {
+  const machine = body.clone()
+  const crank = machine.getObjectByName('Crank')
+  const grip = machine.getObjectByName('Grip')
+  const projected = new Box3()
+  const point = new Vector3()
+  const distance = settings.camera.distance
+  // Measure the actual mesh at the Team camera angle, including the grip's full arc.
+  for (let i=0; i<16; i++) {
+    crank.rotation.x = i * Math.PI / 8
+    grip.rotation.x = -crank.rotation.x
+    machine.updateMatrixWorld(true)
+    machine.traverse(node => {
+      if (!node.isMesh) return
+      const vertices = node.geometry.attributes.position
+      for (let j=0; j<vertices.count; j++) {
+        point.fromBufferAttribute(vertices, j).applyMatrix4(node.matrixWorld)
+        projected.expandByPoint(point.multiplyScalar(distance / (distance - point.z)))
+      }
+    })
+  }
+  const size = projected.getSize(new Vector3())
+  for (const [width,height] of viewports) {
+    const l = layout(width,height,1)
+    assert.ok(l.unit >= layout(width,height).unit)
+    assert.ok(size.x*l.unit > width*.95 || size.y*l.unit > height*.95)
+    assert.equal(l.y, height/2)
+    assert.ok(l.x + projected.min.x*l.unit > 0 && l.x + projected.max.x*l.unit < width)
+    assert.ok(l.y - projected.max.y*l.unit > 0 && l.y - projected.min.y*l.unit < height)
+    const card = cardPosition(l,0)
+    if (l.portrait) assert.ok(card.y - card.size * settings.rail.height / settings.rail.width / 2 > height)
+    else assert.ok(card.x - card.size/2 > width)
+  }
 })
