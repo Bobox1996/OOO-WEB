@@ -11,12 +11,51 @@ import ConsoleLoader from './ConsoleLoader'
 import styles from './console.module.css'
 
 type View = 'Team' | 'Profile' | 'App' | 'Project' | null
+const adminHoldMs = 5000
 const { display, face } = settings
 const displayBox = {
   left: (1 - display.width / face.width) * 50 + '%',
   top: ((face.height - display.height) / 2 - display.y) / face.height * 100 + '%',
   width: display.width / face.width * 100 + '%',
   height: display.height / face.height * 100 + '%',
+}
+
+function useAdminHold(view: View, blocked: boolean) {
+  const pending = useRef<{ source: number | 'keyboard'; timer: number } | null>(null)
+  const [holding, setHolding] = useState(false)
+
+  // Only the input that started the hold can release it as a short press.
+  function end(source?: number | 'keyboard') {
+    const hold = pending.current
+    if (!hold || (source !== undefined && hold.source !== source)) return false
+    window.clearTimeout(hold.timer)
+    pending.current = null
+    setHolding(false)
+    return true
+  }
+
+  function start(source: number | 'keyboard') {
+    if (pending.current) return
+    setHolding(true)
+    const timer = window.setTimeout(() => {
+      end()
+      window.location.assign('/admin/login')
+    }, adminHoldMs)
+    pending.current = { source, timer }
+  }
+
+  useEffect(() => {
+    const cancel = () => end()
+    window.addEventListener('blur', cancel)
+    document.addEventListener('visibilitychange', cancel)
+    return () => {
+      cancel()
+      window.removeEventListener('blur', cancel)
+      document.removeEventListener('visibilitychange', cancel)
+    }
+  }, [view, blocked])
+
+  return { start, end, holding }
 }
 
 function makeClick() {
@@ -312,7 +351,14 @@ export default function Console({ projects }: { projects: Project[] }) {
   const swipe = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const lastTap = useRef(-Infinity)
 
+  const aHold = useAdminHold(view, blocked)
+  const aTap = useRef(false)
+  const aLabel = view === 'Team' ? 'A · Dress up or save' : 'A · Open project'
   const keyboard = useEffectEvent((e: KeyboardEvent) => {
+    if (e.type === 'keyup') {
+      if (e.key.toLowerCase() === 'a' && aHold.end('keyboard')) press('KeyA')
+      return
+    }
     if (blocked || e.metaKey || e.altKey || e.ctrlKey) return
     const keys: Record<string, Key> = {
       ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right',
@@ -323,14 +369,19 @@ export default function Console({ projects }: { projects: Project[] }) {
     if (e.repeat && (key === 'KeyB' || key === 'KeyA')) return
     e.preventDefault()
     const inRail = rail.current?.contains(e.target as Node)
-    if (!team && inRail && (key === 'Left' || key === 'Right')) select(key === 'Left' ? -1 : 1)
+    if (key === 'KeyA' && !expanded) aHold.start('keyboard')
+    else if (!team && inRail && (key === 'Left' || key === 'Right')) select(key === 'Left' ? -1 : 1)
     else press(key)
     if (inRail) (rail.current?.children[wrap(goal.current, count)] as HTMLElement)?.focus({ preventScroll: true })
   })
   useEffect(() => {
     const handle = (event: KeyboardEvent) => keyboard(event)
     window.addEventListener('keydown', handle)
-    return () => window.removeEventListener('keydown', handle)
+    window.addEventListener('keyup', handle)
+    return () => {
+      window.removeEventListener('keydown', handle)
+      window.removeEventListener('keyup', handle)
+    }
   }, [])
 
   const upcoming = projects[selected].cover?.src
@@ -400,7 +451,32 @@ export default function Console({ projects }: { projects: Project[] }) {
       {keyButton('Down', view === 'Team' ? 'Member profile' : 'Next cartridge')}
       {keyButton('Left', view === 'Team' ? 'Previous member' : 'Previous photo')}
       {keyButton('Right', view === 'Team' ? 'Next member' : 'Next photo')}
-      {keyButton('KeyA', view === 'Team' ? 'A · Dress up or save' : 'A · Open project', 'A')}
+      <button type="button" className={styles.KeyA} title={aLabel} aria-label={aLabel}
+        onPointerDown={e => {
+          if (!e.isPrimary || e.button !== 0) return
+          aTap.current = false
+          e.currentTarget.setPointerCapture(e.pointerId)
+          aHold.start(e.pointerId)
+        }}
+        onPointerMove={e => {
+          // Touch pointers stay captured even after sliding off the button.
+          if (aHold.holding && !e.currentTarget.contains(document.elementFromPoint(e.clientX, e.clientY))) {
+            aHold.end(e.pointerId)
+          }
+        }}
+        onPointerUp={e => { aTap.current = aHold.end(e.pointerId) }}
+        onPointerCancel={e => aHold.end(e.pointerId)}
+        onLostPointerCapture={e => aHold.end(e.pointerId)}
+        onContextMenu={e => e.preventDefault()}
+        onClick={e => {
+          if (!e.detail || aTap.current) press('KeyA')
+          aTap.current = false
+        }}>
+        <span>A</span>
+        {aHold.holding && <svg aria-hidden="true" viewBox="0 0 100 100" style={{ animationDuration: adminHoldMs + 'ms' }}>
+          <circle cx="50" cy="50" r="43" pathLength="100" />
+        </svg>}
+      </button>
       {keyButton('KeyB', view === 'Team' ? 'B · Cancel or back' : 'B · Back or previous image', 'B')}
       {keyButton('Team', 'Team', 'TEAM')}
       {keyButton('App', 'App', 'APP')}
