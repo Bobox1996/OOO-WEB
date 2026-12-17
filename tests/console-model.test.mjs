@@ -45,19 +45,23 @@ test('cartridge fits the right-hand slot and fully clears it before rotating', (
 })
 
 test('the housing and selected card stay in frame and neighbouring cartridges remain visible', () => {
-  for (const [width,height] of [[1440,900],[1280,720],[390,844],[375,667],[320,568],[768,1024]]) {
+  for (const [width,height] of [[1440,900],[1280,720],[1024,790],[844,390],[390,844],[375,667],[320,568],[768,1024],[800,832]]) {
     const l = layout(width,height)
     const {x,y,size} = cardPosition(l,0)
     const h = size * settings.rail.height / settings.rail.width
+    // Allow for the grip at its widest projected point during a full turn.
+    const crankRight = l.x + 5.06*l.unit
     assert.ok(x - size/2 > 0 && x + size/2 < width)
     assert.ok(y - h/2 > 0 && y + h/2 < height)
-    assert.ok(l.x - face.width*l.unit/2 > 0 && l.x + 4.94*l.unit < width)
+    assert.ok(l.x - face.width*l.unit/2 > 0 && crankRight < width)
     assert.ok(l.y - face.height*l.unit/2 > 0 && l.y + face.height*l.unit/2 < height)
     if (l.portrait) {
       assert.ok(y - h/2 > l.y + face.height*l.unit/2)
-      assert.ok(cardPosition(l,1).x - l.card/2 < width)
+      assert.ok(size < width/2)
+      const visible = width - (cardPosition(l,1).x - l.card/2)
+      assert.ok(visible >= l.card * .45)
     } else {
-      assert.ok(x - size/2 > l.x + 4.94*l.unit)
+      assert.ok(x - size/2 > crankRight)
       assert.ok(cardPosition(l,1).y < height)
     }
   }

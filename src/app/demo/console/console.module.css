@@ -225,8 +225,8 @@
 }
 .status { position: absolute; bottom: 12px; left: 16px; font-size: 12px; color: #555 }
 .stage[data-render=flat] .face {
-  width: min(55vw,86vh); aspect-ratio: 7.6 / 6.7;
-  left: 37.4%; top: 48.6%; transform: translate(-50%,-50%);
+  width: min(57vw,90vh); aspect-ratio: 7.6 / 6.7;
+  left: 36%; top: 48.6%; transform: translate(-50%,-50%);
   background: linear-gradient(145deg,#fcfcfd,#c9cacc); border-radius: 4%; box-shadow: 0 12px 30px #0002;
 }
 .stage[data-render=flat] .face > button { background: #343638; color: white; border-radius: 50% }
@@ -239,16 +239,16 @@
 .stage[data-render=flat] :is(.Team,.App) span { position: static }
 .stage[data-render=flat] .rail button {
   width: min(19vw,27vh); top: calc(50% + var(--offset) * min(18vw,26vh)); left: 50%;
-  background: var(--plastic); border: 1.25vw solid var(--plastic);
+  background: var(--plastic); padding: 1.25vw;
   box-shadow: 0 6px 10px #0002;
 }
 .flatLabel { display: grid; place-items: center; height: 100%; background: #fff; padding: 6px; font: 435 clamp(12px,1.15vw,17px)/1.05 var(--display); overflow: hidden; overflow-wrap: anywhere }
 @media (max-aspect-ratio: 25/26) {
-  .stage[data-render=flat] .face { left: 45.4%; top: 34.7%; width: min(81vw,67vh) }
-  .stage[data-render=flat] .rail button { width: min(49vw,30vh); top: 49%; left: calc(50% + var(--offset) * min(57vw,35vh)) }
-  .rail { inset: 65% 0 0 }
+  .stage[data-render=flat] .face { left: 44%; top: 36%; width: min(84vw,70vh) }
+  .stage[data-render=flat] .rail button { width: min(42vw,25vh); top: 50%; left: calc(50% + var(--offset) * min(50.4vw,30vh)) }
+  .rail { inset: min(69%, calc(36% + 39vw)) 0 0 }
   .rail button[aria-pressed=true]::before {
-    top: -10%; left: 50%; right: auto; transform: translateX(-50%);
+    top: min(-10%, -14px); left: 50%; right: auto; transform: translateX(-50%);
     border: 5px solid transparent; border-top: 8px solid #fc5520;
   }
   .screen { border-radius: 1.55cqw }

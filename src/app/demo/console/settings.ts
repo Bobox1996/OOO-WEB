@@ -23,16 +23,18 @@ export const settings = {
 export const wrap = (position: number, length: number) => (position % length + length) % length
 
 export function layout(width: number, height: number) {
-  const portrait = height > width * 1.04
-  const unit = portrait ? Math.min(width / 9.38, height * .089) : Math.min(height * .115, width / 14.45)
-  const card = portrait ? Math.min(width * .53, height * .303) : Math.min(height * .272, width * .192)
-  const spacing = portrait ? card * 1.155 : card * settings.rail.height / settings.rail.width * settings.rail.spacing
+  const portrait = height >= width * 1.04
+  const unit = portrait ? Math.min(width / 9.08, height * .093) : Math.min(height * .12, width / 13.95)
+  const card = portrait ? Math.min(width * .42, height * .25) : Math.min(height * .272, width * .192)
+  const spacing = portrait ? card * 1.2 : card * settings.rail.height / settings.rail.width * settings.rail.spacing
+  const y = height * (portrait ? .36 : .486)
+  // Centre the phone rail in the space below the housing, including on short screens.
+  const housingBottom = y + settings.face.height * unit / 2
   return {
-    portrait, unit, card, spacing,
-    x: portrait ? width * .454 : width * .354,
-    y: portrait ? height * .346 : height * .486,
-    railX: portrait ? width * .5 : width * .82,
-    railY: portrait ? height * .768 : height * .5,
+    portrait, unit, card, spacing, y,
+    x: width * (portrait ? .437 : .344),
+    railX: width * (portrait ? .5 : .835),
+    railY: portrait ? (housingBottom + height) / 2 : height * .5,
   }
 }
 
