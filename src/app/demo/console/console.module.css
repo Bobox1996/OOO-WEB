@@ -209,7 +209,18 @@
   text-shadow: 0 -1px 2px #0005;
   color: #faf9f5; font: 480 3.45cqw/1 var(--font-title);
 }
-.KeyA { left: 85.9%; top: 80.25% }
+.face .KeyA { left: 85.9%; top: 80.25%; touch-action: none; -webkit-touch-callout: none }
+.KeyA > * { pointer-events: none }
+.KeyA svg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  transform: rotate(-90deg);
+  fill: none; stroke: currentColor; stroke-width: 4; stroke-dasharray: 100;
+  animation: holdProgress linear forwards;
+}
+@keyframes holdProgress {
+  0%, 6% { stroke-dashoffset: 100 }
+  100% { stroke-dashoffset: 0 }
+}
 .KeyB { left: 71.25%; top: 86.1% }
 .Team,.App {
   top: 86.7%; width: 12%; height: 10%;
