@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import type { canvasFonts } from '@/lib/fonts'
 import { folio } from '@/lib/portfolio'
 import { settings, type Project } from './settings'
 
@@ -138,7 +139,7 @@ export function shadow(w: number, h: number, depth: number, corner: number) {
   return plane
 }
 
-function artwork(item: Project, index: number, invalidate: () => void) {
+function artwork(item: Project, index: number, fonts: ReturnType<typeof canvasFonts>, invalidate: () => void) {
   const ctx = canvas(640, 540)
   const texture = new T.CanvasTexture(ctx.canvas)
   texture.colorSpace = T.SRGBColorSpace
@@ -149,7 +150,7 @@ function artwork(item: Project, index: number, invalidate: () => void) {
   const title = item.title
   const lines = [title]
   let size = 42
-  const font = () => { ctx.font = '430 ' + size + 'px Bitcount, Consolas, monospace' }
+  const font = () => { ctx.font = '430 ' + size + 'px ' + fonts.title }
   font()
   if (ctx.measureText(title).width > 592) {
     const words = title.includes(' ') ? title.split(' ') : Array.from(title)
@@ -162,7 +163,7 @@ function artwork(item: Project, index: number, invalidate: () => void) {
   }
   const height = lines.length === 2 ? 384 : 407
   lines.forEach((line,i) => ctx.fillText(line, 23, height + size + 5 + i*size, 592))
-  ctx.font = 'normal 29px Consolas, monospace'
+  ctx.font = '29px ' + fonts.body
   ctx.fillText(item.category.split('|')[0].trim().toUpperCase(), 25, 515, 434)
   ctx.fillText('OOO ' + folio(index), 502, 515, 116)
   ctx.beginPath()
@@ -173,7 +174,7 @@ function artwork(item: Project, index: number, invalidate: () => void) {
   ctx.fillRect(0,0,640,height)
   ctx.fillStyle = '#292a2b'
   ctx.textAlign = 'center'
-  ctx.font = url ? '410 320px Bitcount, monospace' : '28px Consolas, monospace'
+  ctx.font = url ? '410 320px ' + fonts.title : '28px ' + fonts.body
   ctx.fillText(url ? folio(index) : 'Image unavailable', 320, height/2 + (url ? 98 : 0))
   if (url && item.cover) {
     const img = new Image()
@@ -199,7 +200,7 @@ function artwork(item: Project, index: number, invalidate: () => void) {
         ctx.fillStyle = '#d1d1ce'
         ctx.fillRect(0,0,640,height)
         ctx.fillStyle = '#545457'
-        ctx.font = '28px Consolas, monospace'
+        ctx.font = '28px ' + fonts.body
         ctx.fillText('Image unavailable', 320, height/2)
         texture.needsUpdate = true
         invalidate()
@@ -214,7 +215,7 @@ function artwork(item: Project, index: number, invalidate: () => void) {
   return texture
 }
 
-export function cartridge(template: T.Object3D, item: Project, index: number, invalidate: () => void) {
+export function cartridge(template: T.Object3D, item: Project, index: number, fonts: ReturnType<typeof canvasFonts>, invalidate: () => void) {
   const model = template.clone(true)
   const tint = new T.Color(settings.palette[index % settings.palette.length])
   model.traverse(mesh => {
@@ -231,12 +232,12 @@ export function cartridge(template: T.Object3D, item: Project, index: number, in
     }
   })
   const label = new T.Mesh(new T.PlaneGeometry(1.604,1.349),
-    new T.MeshBasicMaterial({ map: artwork(item, index, invalidate) }))
+    new T.MeshBasicMaterial({ map: artwork(item, index, fonts, invalidate) }))
   label.position.set(-.031, 0, .109)
   model.add(label)
   const ctx = canvas(128, 256)
   ctx.fillStyle = '#ffffff'
-  ctx.font = '460 82px Bitcount, Consolas, monospace'
+  ctx.font = '460 82px ' + fonts.title
   ctx.fillText(folio(index), 13, 158, 105)
   const stamp = new T.Mesh(new T.PlaneGeometry(.228,.456),
     new T.MeshBasicMaterial({ map: new T.CanvasTexture(ctx.canvas), transparent: true, depthWrite: false }))

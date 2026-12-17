@@ -46,7 +46,7 @@ export default function GridStudy() {
             <g fill="#252522">
               {axesX.map(x => axesY.map(y => <rect key={`${x},${y}`} x={x - 2.5} y={y - 2.5} width="5" height="5" />))}
             </g>
-            <g fontFamily="Arial, sans-serif" fontSize="14" fill="#4a4a47" textAnchor="middle">
+            <g fontSize="14" fill="#4a4a47" textAnchor="middle">
               <text x="300" y={370 - top + 28}>{width} m</text>
               <text x={left - 24} y="185" transform={`rotate(-90 ${left - 24} 185)`}>{depth} m</text>
             </g>

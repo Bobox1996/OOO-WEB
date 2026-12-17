@@ -1,21 +1,11 @@
 import type { Metadata } from "next";
-import { Roboto_Flex, Montserrat, Inter, IBM_Plex_Sans_Condensed, Barlow_Condensed, Zilla_Slab } from "next/font/google";
+import { Inter, IBM_Plex_Sans_Condensed, Barlow_Condensed, Zilla_Slab } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 
-const robotoFlex = Roboto_Flex({
-  preload: false,
-  subsets: ["latin"],
-  variable: "--font-roboto-flex",
-});
-
-const montserrat = Montserrat({
-  preload: false,
-  subsets: ["latin"],
-  variable: "--font-montserrat",
-});
-
+// Optional faces for the pattern editor's artwork.
 const inter = Inter({
+  preload: false,
   subsets: ["latin"],
   variable: "--font-inter",
 });
@@ -56,7 +46,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${robotoFlex.variable} ${montserrat.variable} ${inter.variable} ${ibmPlexSansCondensed.variable} ${barlowCondensed.variable} ${zillaSlab.variable}`}>
+    <html lang="en" className={`${inter.variable} ${ibmPlexSansCondensed.variable} ${barlowCondensed.variable} ${zillaSlab.variable}`}>
       <body className="antialiased">
         {children}
         <Analytics />

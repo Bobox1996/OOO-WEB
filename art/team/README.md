@@ -1,8 +1,8 @@
 # OOO Team
 
-Open `OOO-Team.blend` in Blender 4.5 LTS. The starting view contains Chrissie in the studio jersey and Merlot track pants. In the Outliner enable Studio, Body, one named head, one top and one bottom for rendering. Headwear is optional. The Python generator compresses the upper locks under the three hats before rendering. The headphones retain the full hairstyle.
+Open `OOO-Team.blend` in Blender 4.5 LTS. The starting view contains Chrissie in the studio jersey and oatmeal track pants. In the Outliner enable Studio, Body, one named head, one top and one bottom for rendering. Headwear is optional. The Python generator compresses the upper locks under the three hats before rendering. The headphones retain the full hairstyle.
 
-The seven portraits in the site's public directory informed the face shapes, partings, bangs, frames, jewellery and stubble. The visual proportions are about 3.6 heads tall. Half-closed eyes, lilac vinyl, sculpted hair and opposing warm and cool rim lights carry through the whole set.
+The seven portraits in the site's public directory informed the face shapes, partings, bangs, frames, jewellery and stubble. The visual proportions are about 3.6 heads tall. The dolls share half-closed eyes, peach vinyl, apricot blush and sculpted hair. A softbox on camera right lights the warm white set. Ivory and oatmeal fabrics are paired with walnut, rose and olive accents. The page adds a leftward contact shadow for each doll.
 
 ## Rendering
 

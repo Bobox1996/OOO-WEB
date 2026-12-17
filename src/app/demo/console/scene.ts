@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { canvasFonts } from '@/lib/fonts'
 import { screenSurface } from '@/components/sumiyoshi/screenSurface'
 import { aluminium, batch, cartridge, disposeModels, shadow, studio } from './surfaces'
 import { cardPosition, layout, settings, wrap, type Key, type Project } from './settings'
@@ -12,11 +13,14 @@ const lerp = T.MathUtils.lerp
 export async function createMachine(host: HTMLElement, panel: HTMLElement, rail: HTMLElement,
   projects: Project[], onInsert: (index: number) => void, onReady: () => void) {
   const loader = new GLTFLoader()
+  const fonts = canvasFonts()
+  const labels = projects.map(({ title, category }) => title + category).join('')
   const [consoleFile, cardFile] = await Promise.all([
     loader.loadAsync('/console/models/console.glb'),
     loader.loadAsync('/console/models/cartridge.glb'),
     // Canvas labels are baked once, so wait for the same type used by the screen.
-    document.fonts.load('440 40px Bitcount').catch(() => []),
+    document.fonts.load('440 40px ' + fonts.title, 'OOO 01' + labels).catch(() => []),
+    document.fonts.load('29px ' + fonts.body, 'OOO 01' + labels).catch(() => []),
   ])
   const body = consoleFile.scene.getObjectByName('Console')!
   const template = cardFile.scene.getObjectByName('Cartridge')!
@@ -66,7 +70,7 @@ export async function createMachine(host: HTMLElement, panel: HTMLElement, rail:
 
   function getCard(index: number) {
     if (!cards.has(index)) {
-      const model = cartridge(template, projects[index], index, invalidate)
+      const model = cartridge(template, projects[index], index, fonts, invalidate)
       model.add(railShadow.clone())
       cards.set(index, model)
       scene.add(model)

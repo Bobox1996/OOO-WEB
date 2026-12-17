@@ -59,14 +59,10 @@ function fitReader(frame: HTMLIFrameElement) {
   sheet.textContent = `
     html { overscroll-behavior: contain }
     .portfolio .studio-head, .portfolio .back-link, .portfolio .site-foot { display: none }
-    @font-face {
-      font-family: Bitcount; src: url('/console/fonts/bitcount.woff2') format('woff2');
-      font-weight: 100 900; font-display: swap
-    }
     .portfolio { --type-display: 21px; --type-body: 13px; --type-caption: 10px }
     .portfolio .folio-page { padding-top: 12px }
     .portfolio .folio-heading h1, .portfolio .studio-intro h1, h1.text-display {
-      font-family: Bitcount, Consolas, monospace; font-weight: 440;
+      font-weight: 440;
       letter-spacing: normal; line-height: 1.06
     }
     .portfolio .studio-intro { border: 0; padding-top: 2px; gap: 12px }
@@ -82,7 +78,7 @@ function fitReader(frame: HTMLIFrameElement) {
     .mb-12 { margin-bottom: 12px; margin-top: 10px }
     h1.text-display { font-size: clamp(15px, 4vw, 21px) }
     h1.text-display br { display: none }
-    form label, form button { font: 11px/1.3 Consolas, monospace }
+    form label, form button { font: 11px/1.3 var(--studio-font) }
     form > div { margin-bottom: 8px; padding-top: 0 }
     form input, form button[type=submit] { padding-block: 8px; font-size: 13px }
     @media (max-height: 260px) {

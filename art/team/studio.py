@@ -14,7 +14,7 @@ OUTPUT.mkdir(exist_ok=True, parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.engine = 'CYCLES'
-scene.cycles.samples = int(os.getenv('SAMPLES', '18'))
+scene.cycles.samples = int(os.getenv('SAMPLES', '24'))
 scene.cycles.max_bounces = 5
 scene.cycles.use_denoising = True
 scene.cycles.transparent_max_bounces = 8
@@ -26,11 +26,12 @@ scene.render.resolution_percentage = int(os.getenv('SCALE', '100'))
 scene.render.resolution_x, scene.render.resolution_y = 600, 1200
 scene.render.threads_mode = 'FIXED'
 scene.render.threads = min(os.cpu_count() or 4, 14)
-scene.view_settings.view_transform = 'AgX'
-scene.view_settings.look = 'AgX - Medium High Contrast'
-scene.world = bpy.data.worlds.new('Ice')
+scene.view_settings.view_transform = 'Khronos PBR Neutral'
+scene.view_settings.look = 'None'
+scene.view_settings.exposure = -.37
+scene.world = bpy.data.worlds.new('Porcelain')
 scene.world.use_nodes = True
-scene.world.node_tree.nodes['Background'].inputs[0].default_value = (.48, .48, .78, 1)
+scene.world.node_tree.nodes['Background'].inputs[0].default_value = (.64, .62, .59, 1)
 scene.world.node_tree.nodes['Background'].inputs[1].default_value = .67
 bpy.context.preferences.filepaths.save_version = 0
 
@@ -74,10 +75,11 @@ def light(name, position, power, size, color):
     aim(lamp, position, (0, 0, 3.6))
 
 
-light('Silk', (-3.7, 5.7, 9.1), 675, 5.7, (1, .86, .86))
-light('Bounce', (3.8, 4.1, 3.3), 425, 4.3, (.59, .72, 1))
-light('Horizon', (3.2, -2.1, 6.9), 820, 3.1, (.52, .75, 1))
-light('Peach', (-3, -2.4, 5.4), 670, 3.3, (1, .57, .42))
+# Broad daylight from camera right, with soft ivory spill on the shadow side.
+light('Softbox', (4.1, 5.8, 9.2), 1000, 6.3, (1, .96, .933))
+light('Bounce', (-4.1, 5.2, 3.7), 205, 5.8, (1, .957, .925))
+light('Hair light', (2.8, -2.2, 8.1), 380, 4.7, (1, .962, .916))
+light('Reflector', (-3.5, -2.1, 5.3), 220, 4.6, (1, .875, .76))
 
 
 def rgb(code):
@@ -203,23 +205,24 @@ def plaque(name, points, mat, bevel=.015):
     return obj
 
 
-skin = finish('Lilac vinyl', 'a58ae4', .46)
-rose = finish('Ear', 'b47ccc', .53)
-lip = finish('Mulberry', '764f89')
-white = finish('Opal', 'fdf9ff', .26)
-pupil = finish('Obsidian', '100d29', .23)
-iris = finish('Violet', '433380', .32)
-lash = finish('Ink', '19152c')
-silver = finish('Palladium', 'edf0fa', .22, .88)
+PEACH = 'ffd0b7'
+skin = finish('Peach vinyl', PEACH, .56)
+rose = finish('Ear', 'f5ae8d', .53)
+lip = finish('Rosewood', '914635')
+white = finish('Opal', 'fffaf4', .26)
+pupil = finish('Obsidian', '1c100e', .23)
+iris = finish('Chestnut', '60321c', .32)
+lash = finish('Ink', '28130d')
+silver = finish('Palladium', 'ede6dc', .22, .88)
 gold = finish('Vermeil', 'f9bc61', .24, .8)
-black = finish('Rubber', '131220', .59)
-patent = finish('Patent', '1b1a29', .24, .17)
-blue = finish('Klein', '1933c5', .58, fabric=True)
-red = finish('Vermilion', 'fa3515', .52, fabric=True)
-cream = finish('Chalk', 'f4efe1', .63, fabric=True)
-felt = finish('Felt', '242131', .72, fabric=True)
-hair = [finish('Hair ' + str(i), h, .335) for i, h in enumerate(
-    ['15132c', '201a30', '241b2a', '151423', '251c30', 'aaa7b9', '332039'])]
+black = finish('Rubber', '281c17', .59)
+patent = finish('Patent', '382119', .33, .17)
+cocoa = finish('Cocoa', '87452b', .58, fabric=True)
+red = finish('Rose', 'c95361', .52, fabric=True)
+cream = finish('Ivory', 'fff4e6', .63, fabric=True)
+felt = finish('Felt', '462e24', .72, fabric=True)
+hair = [finish('Hair ' + str(i), h, .488) for i, h in enumerate(
+    ['5d3425', '492822', '523228', '381e17', '472b20', 'b5a99c', '67392f'])]
 
 NAMES = ('Chrissie', 'Ruoqi', 'Yibo', 'Shimin', 'Changshu', 'David', 'Maggie')
 
@@ -264,7 +267,7 @@ def sleepy_eye(side, size, slope, offset):
 def face(k):
     width = [1, 1.035, 1.02, .96, 1, .962, 1.02][k]
     jaw = [.65, .69, .72, .64, .72, .67, .64][k]
-    cheek = finish('Blush '+NAMES[k], 'a58ae4')
+    cheek = finish('Blush '+NAMES[k], PEACH)
     mat = cheek.node_tree
     blush = mat.nodes.new('ShaderNodeAttribute')
     blush.attribute_name = 'Rouge'
@@ -276,7 +279,7 @@ def face(k):
     for v in chin.data.vertices:
         x, y, z = v.co
         amount = min(.92, exp(-((abs(x)-.55)/.22)**2 - ((z-5.19)/.13)**2)*1.05) if y < 0 else 0
-        shades.data[v.index].color = tuple(a*(1-amount)+b*amount for a,b in zip(rgb('a58ae4'),rgb('ee78ad')))
+        shades.data[v.index].color = tuple(a*(1-amount)+b*amount for a,b in zip(rgb(PEACH),rgb('ffa17b')))
     for side in [-1,1]:
         ball('Ear',side*.902,-.04,5.405,.217,.147,.289,skin,side*21)
         ball('Helix',side*.962,.067,5.424,.108,.05,.164,rose,side*21)
@@ -493,16 +496,16 @@ def circles(x, y, z, size, mat, tilt=0):
 def accessories():
     cap = group('01 · Club cap')
     loft('Canvas', [(5.936,1.071,1.025),(6,1.089,1.039),(6.392,1.02,.986),
-                   (6.718,.78,.812),(6.861,.379,.4),(6.888,.07,.08)], blue)
-    trim('Tape',0,0,5.969,1.086,1.037,blue,.024)
-    ball('Button',0,0,6.88,.082,.078,.052,blue)
+                   (6.718,.78,.812),(6.861,.379,.4),(6.888,.07,.08)], cocoa)
+    trim('Tape',0,0,5.969,1.086,1.037,cocoa,.024)
+    ball('Button',0,0,6.88,.082,.078,.052,cocoa)
     for direction in [-1,1]:
         strand('Panelling',[(direction*.657,.829,5.954),(direction*.64,.85,6.082),
                (direction*.609,.798,6.43),(direction*.424,.699,6.67),
-               (direction*.252,.495,6.81),(0,0,6.91)],blue,.014)
+               (direction*.252,.495,6.81),(0,0,6.91)],cocoa,.014)
         ball('Eyelet',direction*.816,.518,6.392,.045,.047,.048,black)
     circles(0,1.051,6.312,.104,white)
-    visor = ball('Visor',-.105,.981,5.972,1.021,.641,.065,blue,-4)
+    visor = ball('Visor',-.105,.981,5.972,1.021,.641,.065,cocoa,-4)
     visor.rotation_euler.x = radians(7)
     beret = group('02 · Left Bank')
     loft('Band', [(5.937,1.015,1),(6.103,1.075,1.033)], patent,sub=1)
@@ -565,17 +568,17 @@ def portrait_renders(heads, hats):
             render(f'face-{i}-{j+1}',[h,hats[j]],(.44,1))
 
 
-wine = finish('Oxblood', '871430', .39, .1, True)
-seam = finish('Piping', 'e54a48', .45)
-leather = finish('Racing red', 'c92026', .308, .15, True)
-knit = finish('Rib', '660f23', .62, fabric=True)
-indigo = finish('Selvedge', '233663', .67, fabric=True)
-denim = finish('Washed', '375889', .69, fabric=True)
-twill = finish('Stone', 'aca993', .67, fabric=True)
-sand = finish('Flax', 'cabda3', .67, fabric=True)
-oxford = finish('Poplin', '90baf6', .6, fabric=True)
-graphite = finish('Lambskin', '20202d', .355, fabric=True)
-stripe = finish('Pinstripe', 'dae7ff', .59, fabric=True)
+oat = finish('Oatmeal', 'f0d9c4', .63, fabric=True)
+seam = finish('Piping', 'b08361', .52)
+leather = finish('Rose leather', 'ce596d', .46, .07, True)
+knit = finish('Rib', '97384b', .62, fabric=True)
+walnut = finish('Walnut twill', '694032', .67, fabric=True)
+thread = finish('Saddle stitch', 'a37354', .69, fabric=True)
+twill = finish('Olive', '999367', .67, fabric=True)
+sand = finish('Flax', 'b6a57b', .67, fabric=True)
+oxford = finish('Butter poplin', 'f1d8bc', .6, fabric=True)
+graphite = finish('Lambskin', '39251f', .44, fabric=True)
+stripe = finish('Pinstripe', 'fff4e1', .59, fabric=True)
 
 
 def mannequin():
@@ -616,10 +619,10 @@ def tee():
             (4.451,.16,.183,s*.475),(4.457,.06,.096,s*.426)],cream,
             warp=lambda x,y,z,a:(x,y+.019*sin(6*a),z-.102*s*sin(a)))
         trim('Hem',s*.888,0,3.669,.326,.312,cream,.014,-s*.102)
-        trim('Tape',s*.888,0,3.636,.326,.312,blue,.011,-s*.102)
+        trim('Tape',s*.888,0,3.636,.326,.312,cocoa,.011,-s*.102)
     for i in [-1,0,1]:
-        oval('Logo',i*.173,.431-.033*abs(i),4.071,.135,.121,blue,.025,tilt=.31,curve=.32)
-    plaque('Flag',[(.354,.33,3.378),(.455,.262,3.42),(.455,.257,3.526),(.354,.329,3.514)],blue)
+        oval('Logo',i*.173,.431-.033*abs(i),4.071,.135,.121,cocoa,.025,tilt=.31,curve=.32)
+    plaque('Flag',[(.354,.33,3.378),(.455,.262,3.42),(.455,.257,3.526),(.354,.329,3.514)],cocoa)
     return top
 
 
@@ -714,7 +717,7 @@ def shoes(style):
         x = s*.506
         sneaker = style in [0,2]
         color = cream if sneaker else patent
-        sole = black if style != 2 else twill
+        sole = oat if style == 0 else twill if style == 2 else black
         foot = x+s*.065
         loft('Sole',[(.002,.347,.503,foot,.162),(.016,.384,.546,foot,.172),
              (.098,.391,.565,foot,.186),(.182,.361,.549,foot,.174),(.191,.316,.431,x,.121)],
@@ -734,7 +737,7 @@ def shoes(style):
             for j in range(2):
                 strand('Trainer inset', [(foot+s*.331,.057+.102*j,.164),
                        (foot+s*.349,.223+.093*j,.241),
-                       (foot+s*.177,.457+.115*j,.314)], wine if style==0 else indigo,.031)
+                       (foot+s*.177,.457+.115*j,.314)], oat if style==0 else walnut,.031)
         elif style == 1:
             strand('Mary Jane',[(x-.282,.204,.237),(x-.204,.277,.37),
                    (x,.299,.42),(x+.25,.277,.373),(x+.282,.221,.241)],patent,.061)
@@ -752,8 +755,8 @@ def waist(mat):
 
 
 def trousers(cargo=False):
-    cloth = twill if cargo else wine
-    bottoms = group('03 · Utility' if cargo else '01 · Merlot track')
+    cloth = twill if cargo else oat
+    bottoms = group('03 · Utility' if cargo else '01 · Oatmeal track')
     waist(cloth)
     shoes(2 if cargo else 0)
     for s in [-1,1]:
@@ -784,13 +787,13 @@ def trousers(cargo=False):
                         (.774,.288,1.834),(.715,.276,2.54),(.628,.249,2.935),(.517,.25,3.172)]]
                 strand('Side tape',path,cream if i==0 else seam,.034 if not i else .026)
             strand('Slash pocket',[(s*.281,.372,3.172),(s*.442,.382,2.91),
-                   (s*.621,.261,2.77)],knit,.024)
-            trim('Ankle piping',s*.495,0,.409,.465,.437,knit,.016)
+                   (s*.621,.261,2.77)],seam,.024)
+            trim('Ankle piping',s*.495,0,.409,.465,.437,seam,.016)
     return bottoms
 
 
 def skirt():
-    bottoms = group('02 · Pleated indigo')
+    bottoms = group('02 · Pleated walnut')
     shoes(1)
     for s in [-1,1]:
         loft('Leg',[(.216,.178,.186,s*.511),(.789,.224,.204,s*.476),
@@ -801,15 +804,15 @@ def skirt():
               (.942,.233,.214,s*.461),(1.371,.251,.232,s*.445),(1.436,.239,.23,s*.437)],cream,
               warp=lambda x,y,z,a:(x,y+.009*cos(17*a),z+.024*sin(3*a+z*2)))
         for z in [1.288,1.359]:
-            trim('Stripe',s*.447,0,z,.248,.236,indigo,.018)
+            trim('Stripe',s*.447,0,z,.248,.236,walnut,.018)
     def pleat(x,y,z,a):
         f = (sin(23*a)*.094+cos(46*a)*.031)*(3.46-z)
         return x*(1+f),y*(1+f),z+.031*sin(a*4)
     loft('Pleats',[(1.972,.884,.537),(1.984,.892,.542),(2.778,.764,.466),
-         (3.118,.665,.409),(3.521,.458,.32)],indigo,warp=pleat,n=184)
+         (3.118,.665,.409),(3.521,.458,.32)],walnut,warp=pleat,n=184)
     for z in [2.052,2.128]:
         strand('Pinstripe',[pleat(.908*sin(t),.556*cos(t),z,t)
-              for t in [tau*i/230 for i in range(230)]],denim,.013,closed=True,sub=1,n=6)
+              for t in [tau*i/230 for i in range(230)]],thread,.013,closed=True,sub=1,n=6)
     for x in [-.174,.174]:
         for i in range(3):
             ball('Button',x,.424+i*.027,3.216-i*.156,.039,.03,.042,silver)

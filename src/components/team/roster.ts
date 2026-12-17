@@ -9,7 +9,7 @@ export type Language = 'en' | 'zh'
 export const categories = [
   { key: 'hat', label: 'Headwear', items: ['Club cap', 'Left Bank beret', 'Signal beanie', 'Stereo headphones'] },
   { key: 'top', label: 'Tops', items: ['Studio jersey', 'Racing blouson', 'Banker shirt', 'Sculpted shell'] },
-  { key: 'bottom', label: 'Bottoms', items: ['Merlot track pants', 'Pleated indigo skirt', 'Utility trousers', 'Tailored shorts'] },
+  { key: 'bottom', label: 'Bottoms', items: ['Oatmeal track pants', 'Pleated walnut skirt', 'Utility trousers', 'Tailored shorts'] },
 ] as const
 
 // Stable IDs keep the right sculpt and a visitor’s outfit after CMS edits and reordering.
