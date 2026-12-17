@@ -1,6 +1,5 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { getImageProps } from 'next/image'
 import { folio } from '@/lib/portfolio'
 import { settings, type Project } from './settings'
 
@@ -176,18 +175,27 @@ function artwork(item: Project, index: number, invalidate: () => void) {
   ctx.textAlign = 'center'
   ctx.font = url ? '410 320px Bitcount, monospace' : '28px Consolas, monospace'
   ctx.fillText(url ? folio(index) : 'Image unavailable', 320, height/2 + (url ? 98 : 0))
-  if (url) {
+  if (url && item.cover) {
     const img = new Image()
-    img.crossOrigin = 'anonymous'
-    img.onload = () => {
-      const scale = Math.max(640 / img.width, height / img.height)
-      ctx.drawImage(img, (img.width - 640/scale)/2, (img.height - height/scale)*.40,
+    function draw(source: HTMLImageElement) {
+      const scale = Math.max(640 / source.width, height / source.height)
+      ctx.drawImage(source, (source.width - 640/scale)/2, (source.height - height/scale)*.40,
         640/scale, height/scale, 0,0,640,height)
       texture.needsUpdate = true
       invalidate()
     }
+    const tiny = new Image()
+    if (item.cover.placeholder) {
+      tiny.onload = () => draw(tiny)
+      tiny.src = item.cover.placeholder
+    }
+    img.onload = () => {
+      tiny.onload = null
+      draw(img)
+    }
     img.onerror = () => {
       img.onerror = () => {
+        if (item.cover?.placeholder) return
         ctx.fillStyle = '#d1d1ce'
         ctx.fillRect(0,0,640,height)
         ctx.fillStyle = '#545457'
@@ -196,11 +204,12 @@ function artwork(item: Project, index: number, invalidate: () => void) {
         texture.needsUpdate = true
         invalidate()
       }
+      img.crossOrigin = 'anonymous'
       img.src = url
     }
-    const { props } = getImageProps({ src: url, alt: '', width: 192, height: 128 })
-    img.src = props.src
-    texture.addEventListener('dispose', () => { img.onerror = img.onload = null })
+    // Match the screen's URL and request mode to reuse its download and decode.
+    img.src = item.cover.src
+    texture.addEventListener('dispose', () => { tiny.onload = img.onerror = img.onload = null })
   }
   return texture
 }

@@ -19,6 +19,7 @@
 
 # production
 /build
+/public/console/covers/
 
 # misc
 .DS_Store

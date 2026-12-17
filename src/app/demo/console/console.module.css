@@ -109,7 +109,7 @@
 .preview, .reader { position: absolute; inset: 0 }
 .preview:not([hidden]) { display: flex; flex-direction: column }
 .photo { flex: 1; position: relative; width: 100%; background: #dededb; font-size: max(11px, 1.7cqw) }
-.photo img { object-fit: cover; object-position: 50% 36.5% }
+.photo img { --photo-position: 50% 36.5% }
 .category, .serial, .exit, .status { font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace }
 .photoIndex {
   position: absolute; bottom: 1.65cqw; right: 1.7cqw;
@@ -259,5 +259,5 @@
   .title[data-long=true] { font-size: max(13px, 3.32cqw) }
   .info .description { line-height: 1.18 }
   .photoIndex { font-size: 11px }
-  .photo img { object-position: 50% 34% }
+  .photo img { --photo-position: 50% 34% }
 }

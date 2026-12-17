@@ -11,6 +11,8 @@ const loops = [
 export default function ConsoleLoader({ onContinue }: { onContinue?: () => void }) {
   return <div className={styles.loader} data-error={!!onContinue}>
     <link rel="preload" href="/console/fonts/bitcount.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+    <link rel="preload" href="/console/models/console.glb" as="fetch" crossOrigin="anonymous" />
+    <link rel="preload" href="/console/models/cartridge.glb" as="fetch" crossOrigin="anonymous" />
     <svg className={styles.mark} viewBox="0 0 384 334" fill="none" stroke="currentColor"
       strokeLinecap="round" aria-hidden="true">
       {loops.map(d => <g key={d}>

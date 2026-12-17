@@ -1,9 +1,12 @@
+export type Cover = { src: string; placeholder?: `data:image/${string}` }
+
 export type Project = {
   id: string
   title: string
   category: string
   description: string
   images: string[]
+  cover?: Cover
 }
 
 export type Key = 'Team' | 'App' | 'KeyA' | 'KeyB' | 'Up' | 'Down' | 'Left' | 'Right' | 'Body' | 'Crank'

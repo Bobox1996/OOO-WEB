@@ -1,11 +1,10 @@
 'use client'
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { getImageProps } from 'next/image'
+import Image from 'next/image'
 import StudioLogo from '@/components/layout/StudioLogo'
-import Image from '@/components/sections/PortfolioImage'
 import { folio } from '@/lib/portfolio'
-import { settings, wrap, type Key, type Project } from './settings'
+import { settings, wrap, type Cover, type Key, type Project } from './settings'
 import type { Machine } from './scene'
 import ConsoleLoader from './ConsoleLoader'
 import styles from './console.module.css'
@@ -48,7 +47,8 @@ function makeClick() {
   }
 }
 
-const sizes = '(max-width: 700px) 85vw, 1000px'
+// Only non-cover gallery photos need a responsive Next Image request.
+const sizes = '(max-aspect-ratio: 25/26) min(74vw, 62vh), min(48vw, 80vh)'
 
 // Keep the actual pages and authentication inside the display. Compact their
 // repeated site navigation only in this embedded document.
@@ -99,21 +99,35 @@ function fitReader(frame: HTMLIFrameElement) {
   doc.head.appendChild(sheet)
 }
 
+function Photo({ url, title, cover, onReady }: {
+  url: string; title: string; cover?: Cover; onReady: () => void
+}) {
+  const [state, setState] = useState<'preview' | 'original' | 'failed'>('preview')
+  if (state === 'failed') return <span>Image unavailable</span>
+  const original = state === 'original'
+  return <Image src={original ? url : cover?.src ?? url} alt={title} fill
+    style={{ objectFit: 'cover', objectPosition: 'var(--photo-position)' }}
+    unoptimized={!!cover || original} sizes={cover ? undefined : sizes}
+    placeholder={cover?.placeholder} loading="eager" fetchPriority="high"
+    onLoad={onReady}
+    onError={() => {
+      if (original) { setState('failed'); onReady() }
+      else setState('original')
+    }} />
+}
+
 function Screen({ project, photo, view, close, open, next, onPhotoReady }: {
   onPhotoReady: () => void
   project: Project; photo: number; view: View; close: () => void; open: () => void; next: () => void
 }) {
-  const [failed, setFailed] = useState('')
   const url = project.images[photo]
   const title = project.title
   return <div className={styles.screen} style={displayBox} data-project={project.id}>
     <div className={styles.preview} hidden={!!view}>
       <button className={styles.photo} onClick={project.images.length > 1 ? next : open}
         aria-label={project.images.length > 1 ? 'Next image' : 'Open project'}>
-        {url && url !== failed ? <Image key={url} src={url} priority fill
-          sizes={sizes} alt={title}
-          onLoad={onPhotoReady}
-          onError={() => { setFailed(url); onPhotoReady() }} /> : <span>Image unavailable</span>}
+        {url ? <Photo key={url} url={url} title={title} cover={photo === 0 ? project.cover : undefined}
+          onReady={onPhotoReady} /> : <span>Image unavailable</span>}
         {project.images.length > 1 && <span className={styles.photoIndex}>{folio(photo)} / {folio(project.images.length - 1)}　→</span>}
       </button>
       <button className={styles.info} onClick={open} aria-label={'Open ' + title}>
@@ -146,7 +160,8 @@ export default function Console({ projects }: { projects: Project[] }) {
   const [view, setView] = useState<View>(null)
   const [muted, setMuted] = useState(false)
   const [model, setModel] = useState<'loading' | 'ready' | 'failed' | 'flat'>('loading')
-  const [photoReady, setPhotoReady] = useState(!projects[0].images[0])
+  // An embedded preview is already usable while the full cover is in flight.
+  const [photoReady, setPhotoReady] = useState(!projects[0].images[0] || !!projects[0].cover?.placeholder)
   const status = model === 'ready' && !photoReady ? 'loading' : model
   const blocked = status === 'loading' || status === 'failed'
   const enable3D = model === 'loading' || model === 'ready'
@@ -277,9 +292,7 @@ export default function Console({ projects }: { projects: Project[] }) {
     return () => window.removeEventListener('keydown', handle)
   }, [])
 
-  const upcoming = projects[selected].images[0]
-  const pending = upcoming && loaded !== selected ?
-    getImageProps({ src: upcoming, alt: '', fill: true, sizes }).props : null
+  const upcoming = projects[selected].cover?.src
 
   const crankDrag = useRef<{ y: number; moved: boolean } | null>(null)
   function keyButton(key: Key, label: string, text?: string) {
@@ -331,7 +344,7 @@ export default function Console({ projects }: { projects: Project[] }) {
       }
     }}
     >
-    {pending && <link rel="preload" as="image" imageSrcSet={pending.srcSet} imageSizes={sizes} />}
+    {upcoming && selected !== loaded && <link rel="preload" as="image" href={upcoming} fetchPriority="high" />}
     <h1 className="sr-only">Out Of Office Design — Project Console</h1>
     <div className={styles.face} ref={faceRef}>
       <div className={styles.shell} onClick={() => press('Body')} aria-hidden="true" />

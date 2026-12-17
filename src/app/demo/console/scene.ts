@@ -46,9 +46,7 @@ export async function createMachine(host: HTMLElement, panel: HTMLElement, rail:
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
   const count = projects.length
   const cards = new Map<number,T.Object3D>()
-  const pendingCovers = new Set<number>()
   let revealed = false
-  let coverTimer = 0
   const railShadow = shadow(2.23,1.65,-.112,33)
   railShadow.name = 'RailShadow'
   const active = new T.Group()
@@ -68,11 +66,7 @@ export async function createMachine(host: HTMLElement, panel: HTMLElement, rail:
 
   function getCard(index: number) {
     if (!cards.has(index)) {
-      if (!revealed && projects[index].images[0]) pendingCovers.add(index)
-      const model = cartridge(template, projects[index], index, () => {
-        pendingCovers.delete(index)
-        invalidate()
-      })
+      const model = cartridge(template, projects[index], index, invalidate)
       model.add(railShadow.clone())
       cards.set(index, model)
       scene.add(model)
@@ -226,19 +220,11 @@ export async function createMachine(host: HTMLElement, panel: HTMLElement, rail:
     transport(now)
     surface.place(width,height)
     renderer.render(scene,camera)
-    // Never reveal before a projected WebGL frame. Only peripheral photos can
-    // arrive late: their numbered labels are already part of the 3D models.
+    // The screen gates the first photo. Peripheral labels can sharpen in place
+    // without delaying the first interactive frame.
     if (!revealed) {
-      if (!Array.from(pendingCovers).some(i => cards.get(i)?.visible)) {
-        clearTimeout(coverTimer)
-        revealed = true
-        onReady()
-      } else if (!coverTimer) {
-        coverTimer = window.setTimeout(() => {
-          for (const i of pendingCovers) if (i !== physical) pendingCovers.delete(i)
-          invalidate()
-        }, 6000)
-      }
+      revealed = true
+      onReady()
     }
     if (scroll !== target || spin !== spinGoal || phase !== 'idle' || physical !== wrap(target,count)
       || elapsed < 500 || now - touchedAt < 500) invalidate()
@@ -262,7 +248,6 @@ export async function createMachine(host: HTMLElement, panel: HTMLElement, rail:
     dispose() {
       closed = true
       cancelAnimationFrame(frame)
-      clearTimeout(coverTimer)
       monitor.disconnect()
       motion.removeEventListener('change',invalidate)
       surface.attach(null)

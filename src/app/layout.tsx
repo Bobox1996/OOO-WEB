@@ -4,11 +4,13 @@ import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
 
 const robotoFlex = Roboto_Flex({
+  preload: false,
   subsets: ["latin"],
   variable: "--font-roboto-flex",
 });
 
 const montserrat = Montserrat({
+  preload: false,
   subsets: ["latin"],
   variable: "--font-montserrat",
 });
@@ -19,18 +21,21 @@ const inter = Inter({
 });
 
 const ibmPlexSansCondensed = IBM_Plex_Sans_Condensed({
+  preload: false,
   subsets: ["latin"],
   weight: ["100", "200", "300", "400", "500", "600", "700"],
   variable: "--font-ibm-plex-sans-condensed",
 });
 
 const barlowCondensed = Barlow_Condensed({
+  preload: false,
   subsets: ["latin"],
   weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
   variable: "--font-barlow-condensed",
 });
 
 const zillaSlab = Zilla_Slab({
+  preload: false,
   subsets: ["latin"],
   weight: ["300", "400", "500", "600", "700"],
   variable: "--font-zilla-slab",
