@@ -115,15 +115,16 @@
   background: #111b;
 }
 .info {
-  display: block;
-  position: relative;
-  padding: 1.78cqw 6.4cqw 1.95cqw 2.55cqw;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 2cqw;
+  padding: 1.78cqw 2.55cqw 1.95cqw;
   text-align: left;
   line-height: 1.2;
   background: #f9f9f6;
   color: #16171a;
 }
-.info > span { display: block }
+.category, .title { grid-column: 1 / -1 }
 .info .category {
   font-size: max(8px, 1.37cqw);
   text-transform: uppercase; letter-spacing: .09em;
@@ -147,7 +148,16 @@
   letter-spacing: -.006em;
   line-height: 1.4;
 }
-.open { position: absolute; right: 2.25cqw; top: 2cqw; font-size: max(12px, 2.55cqw) }
+.access {
+  display: inline-flex;
+  align-self: end;
+  align-items: center;
+  gap: .3em;
+  white-space: nowrap;
+  font: 500 max(11px, 1.9cqw)/1 var(--studio-font);
+}
+.access span { font-size: 1.25em }
+.info:is(:hover, :focus-visible) .access { text-decoration: underline; text-underline-offset: .15em }
 .reader { display: flex; flex-direction: column; background: white }
 .exit { display: flex; justify-content: space-between; align-items: center; background: #222; text-align: left; color: white; font-size: max(10px, 1.5cqw); padding: 1.2cqw 2cqw }
 .reader iframe { flex: 1; min-height: 0; width: 100%; border: 0 }
@@ -198,19 +208,6 @@
   color: #faf9f5; font: 480 3.45cqw/1 var(--font-title);
 }
 .face .KeyA { left: 85.9%; top: 80.25%; touch-action: none; -webkit-touch-callout: none }
-.access {
-  position: absolute;
-  left: 85.9%; top: 87.8%;
-  transform: translateX(-50%);
-  min-width: 13%; min-height: 24px;
-  pointer-events: auto;
-  touch-action: manipulation;
-  white-space: nowrap;
-  text-align: center;
-  font: 500 max(10px, 2cqw)/5cqw var(--studio-font);
-  color: #27282a;
-}
-.access:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .15em }
 .KeyA > * { pointer-events: none }
 .KeyA svg {
   position: absolute; inset: 0; width: 100%; height: 100%;
@@ -298,13 +295,10 @@
   top: 50%;
 }
 @container (max-width: 520px) {
-  .info { padding: 1.65cqw 6cqw 1.9cqw 2.25cqw }
+  .info { padding: 1.65cqw 2.25cqw 1.9cqw }
   .title { font-size: max(14px, 3.65cqw) }
   .title[data-long=true] { font-size: max(13px, 3.32cqw) }
   .info .description { line-height: 1.18 }
   .photoIndex { font-size: 11px; padding: 4px 6px }
   .photo img { --photo-position: 50% 34% }
-}
-@container (max-width: 400px) {
-  .access span { display: none }
 }

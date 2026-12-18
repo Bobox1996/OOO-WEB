@@ -185,11 +185,11 @@ function Screen({ project, href, photo, view, close, onOpen, next, onPhotoReady,
           {folio(photo)} / {folio(project.images.length - 1)}　→
         </button>}
       </div>
-      <Link className={styles.info} href={href} prefetch={false} scroll={false} onNavigate={onOpen} aria-label={'Open ' + title}>
+      <Link className={styles.info} href={href} prefetch={false} scroll={false} onNavigate={onOpen} aria-label={'Access ' + title}>
         <span className={styles.category}>{project.category}</span>
         <span className={styles.title} data-long={title.length > 33}>{title}</span>
         <span className={styles.description}>{project.description || 'No project description available.'}</span>
-        <span className={styles.open} aria-hidden="true">↗</span>
+        <span className={styles.access}>Access <span aria-hidden="true">↗</span></span>
       </Link>
     </div>
     {reader && <div className={styles.reader}>
@@ -486,10 +486,6 @@ export default function Console({ projects }: { projects: Project[] }) {
           <circle cx="50" cy="50" r="43" pathLength="100" />
         </svg>}
       </button>
-      {!view && <Link className={styles.access} href={projectUrl} prefetch={false} scroll={false}
-        onNavigate={click} aria-label={'Access ' + projects[selected].title}>
-        access <span aria-hidden="true">↗</span>
-      </Link>}
       {keyButton('KeyB', view === 'Team' ? 'B · Cancel or back' : 'B · Back or previous image', 'B')}
       {keyButton('Team', 'Team', 'TEAM')}
       {keyButton('App', 'App', 'APP')}
