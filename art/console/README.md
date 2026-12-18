@@ -20,6 +20,6 @@ The script also runs with Python 3.11 and the `bpy==4.5.3` wheel. Coordinates in
 
 ## Controls
 
-Phones use a flexible handheld layout. The screen fills the space above the keys in portrait and between them in landscape. Swipe the preview horizontally to change photos or vertically to change projects. Tap it to open the full project. The phone interface and the desktop model share the same selection and controls. The model preload and renderer both use `modelMedia` in `settings.ts`.
+All screen sizes load the same 3D console and cartridges. The rack sits below the console in portrait and to its right in landscape. Swipe the preview horizontally to change photos or vertically to change projects. If the model fails to load, visitors can retry or choose the 2D view.
 
 Scroll, tap a cartridge or swipe the rack to change projects. Up and down select projects. Left and right change photos, or select projects while the rack has keyboard focus. A, the cover, the title and a second tap on the selected cartridge open the project full screen. The photo counter advances the preview. B or Escape returns to the same cartridge and photo. Team hides the cartridges and brings the console forward. App opens the embedded app. The small audio switch remembers its setting.
