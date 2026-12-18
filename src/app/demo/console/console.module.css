@@ -68,7 +68,7 @@
 .stage[data-render=loading] .face { width: 55vw; aspect-ratio: 7.6 / 6.7 }
 .stage canvas { position: absolute; inset: 0; z-index: -1; pointer-events: none }
 .stage button { cursor: pointer; touch-action: manipulation }
-.stage button:focus-visible { outline: 3px solid #166eff; outline-offset: 3px; border-radius: 6px }
+.stage :is(button, a):focus-visible { outline: 3px solid #166eff; outline-offset: 3px; border-radius: 6px }
 .face {
   position: absolute;
   left: 0;
@@ -97,9 +97,9 @@
   background: linear-gradient(121deg, #ffffff14, transparent 38%);
   pointer-events: none;
 }
-.screen button:focus-visible { outline-offset: -4px }
+.screen :is(button, a):focus-visible { outline-offset: -4px }
 .preview, .reader { position: absolute; inset: 0 }
-.preview, .preview button { touch-action: pinch-zoom }
+.preview, .preview :is(button, a) { touch-action: pinch-zoom }
 .preview:not([hidden]) { display: flex; flex-direction: column }
 .photo { flex: 1; position: relative; width: 100%; background: #dededb; font-size: max(11px, 1.7cqw) }
 .cover { position: absolute; inset: 0; width: 100%; height: 100% }
@@ -169,19 +169,6 @@
 }
 .stage[data-expanded=true] .reader { background: #fafaf7 }
 .stage[data-expanded=true] .reader iframe { overscroll-behavior: contain }
-.stage[data-expanded=true] .exit {
-  padding: env(safe-area-inset-top, 0px) clamp(18px, 3.4vw, 64px) 0;
-  background: #fafaf7;
-  color: #171815;
-  font-size: 13px;
-  text-transform: uppercase;
-}
-.stage[data-expanded=true] .exit button { min-height: 48px; text-transform: inherit }
-.stage[data-expanded=true] .exit button:hover { text-decoration: underline; text-underline-offset: .25em }
-.exit kbd { display: inline-block; padding: 0 5px; border: 1px solid #a6a59f; border-radius: 4px; font-size: 12px }
-@media (pointer: coarse) {
-  .exit > span { display: none }
-}
 .brand {
   position: absolute;
   display: flex; align-items: center; justify-content: center;

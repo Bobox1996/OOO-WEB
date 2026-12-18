@@ -1,9 +1,8 @@
 'use client'
 
 import ArchiveImage from './ArchiveImage'
-import Link from 'next/link'
 import { useEffect, useRef } from 'react'
-import { folio, type CatalogProject } from '@/lib/portfolio'
+import { folio, projectHref, type CatalogProject } from '@/lib/portfolio'
 
 const catPixels = [
   '                     #   #  ',
@@ -165,10 +164,10 @@ export default function ProjectArcade({ projects, onStand, onHit, active }: {
     <div className="arcade-viewport" ref={viewport} tabIndex={0} aria-label="Scrollable project covers and cat game">
       <div className="arcade-world">
         <div className="cover-strip">{projects.map((p, i) =>
-          <Link href={'/project/' + p.id} prefetch={false} className={'cover-block' + (active === i ? ' under-cat' : '')} key={p.id} aria-label={'Open ' + p.title}>
+          <a href={projectHref(p.id)} className={'cover-block' + (active === i ? ' under-cat' : '')} key={p.id} aria-label={'Open ' + p.title}>
             {p.cover ? <ArchiveImage draggable={false} fill sizes="180px" src={p.cover.url} alt={p.title} /> : <span className="no-thumb">{p.title}</span>}
             <span className="cover-no">{folio(i)}</span>
-          </Link>)}</div>
+          </a>)}</div>
         <div ref={cat} className="pixel-cat" aria-hidden="true"><PixelCat /></div>
       </div>
     </div>

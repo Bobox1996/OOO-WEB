@@ -28,4 +28,7 @@ export function makeCatalog(projects: (Project & { images: CatalogImage[] })[]):
   })
 }
 
+export const projectTitle = (name: string) => name + ' | Out Of Office Design'
+export const projectHref = (id: string) => '/project/' + encodeURIComponent(id)
+
 export const folio = (n: number) => String(n + 1).padStart(2, '0')

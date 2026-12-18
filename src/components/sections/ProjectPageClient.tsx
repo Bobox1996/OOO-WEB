@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useReaderFullscreen } from '@/hooks/useReaderFullscreen'
 import Image from '@/components/sections/PortfolioImage'
 import Lightbox from '@/components/ui/Lightbox'
 import type { Image as ProjectImage } from '@/types'
@@ -12,7 +11,6 @@ export default function ProjectPageClient({ images, title, description, preview 
 }) {
   const [open, setOpen] = useState<number | null>(null)
   const [loaded, setLoaded] = useState(false)
-  useReaderFullscreen(true)
   useEffect(() => {
     if (parent === window || open !== null) return
     function returnToConsole(e: KeyboardEvent) {
@@ -32,7 +30,7 @@ export default function ProjectPageClient({ images, title, description, preview 
       <Image src={image.url} alt={image.filename || title} width={1500} height={1000}
         style={poster ? { background: 'center / contain no-repeat url("' + poster + '")' } : undefined}
         onLoad={i === 0 && preview ? () => setLoaded(true) : undefined}
-        sizes={i === 0 ? '95vw' : '(max-width: 650px) 95vw, 75vw'} priority={i === 0} />
+        sizes="(max-width: 760px) 92vw, (max-width: 1280px) 80vw, 1080px" priority={i === 0} />
       <span>{poster ? 'Cover' : 'Fig. ' + folio(i)} <b>↗</b></span>
     </button>
   }

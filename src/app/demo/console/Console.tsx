@@ -2,15 +2,17 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
 import StudioLogo from '@/components/layout/StudioLogo'
 import { useReaderFullscreen } from '@/hooks/useReaderFullscreen'
-import { folio } from '@/lib/portfolio'
+import { folio, projectHref, projectTitle } from '@/lib/portfolio'
 import { previewSwipe, settings, wrap, type Cover, type Key, type Project } from './settings'
 import type { Machine } from './scene'
 import ConsoleLoader from './ConsoleLoader'
 import styles from './console.module.css'
 
-type View = 'Team' | 'Profile' | 'App' | 'Project' | null
+type View = 'Team' | 'Profile' | 'App' | null
 const adminHoldMs = 5000
 const { display, face } = settings
 const displayBox = {
@@ -140,69 +142,74 @@ function Photo({ url, title, cover, onReady }: {
     }} />
 }
 
-function Screen({ project, photo, view, close, open, next, onPhotoReady, navigate }: {
+function Screen({ project, href, photo, view, close, onOpen, next, onPhotoReady, navigate }: {
   navigate: (key: Key) => void
   onPhotoReady: () => void
-  project: Project; photo: number; view: View; close: () => void; open: () => void; next: () => void
+  project: Project; href: string; photo: number; view: View; close: () => void; onOpen: () => void; next: () => void
 }) {
   const url = project.images[photo]
   const title = project.title
   const reader = view === 'Profile' ? 'Team' : view
-  const preview = reader === 'Project' && project.cover?.placeholder ? project.cover.src : null
-  const expanded = view === 'Project' || view === 'Profile'
-  const gesture = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+  const expanded = view === 'Profile'
+  const gesture = useRef<{ x: number; y: number; time: number; handled: boolean } | null>(null)
   return <div className={styles.screen} style={expanded ? undefined : displayBox} data-project={project.id}>
     <div className={styles.preview} hidden={!!view}
       onPointerDown={e => {
         gesture.current = e.pointerType === 'touch' && e.isPrimary
-          ? { x: e.clientX, y: e.clientY, moved: false } : null
+          ? { x: e.clientX, y: e.clientY, time: e.timeStamp, handled: false } : null
       }}
       onPointerCancel={() => { gesture.current = null }}
       onPointerUp={e => {
         const start = gesture.current
         if (!start || !e.isPrimary) return
         const key = previewSwipe(e.clientX - start.x, e.clientY - start.y)
-        if (!key) return
-        start.moved = true
-        navigate(key)
+        // A fast swipe can suppress the next native click. Handle a brief tap
+        // here and ignore its follow-up click, leaving long-press menus intact.
+        if (!key && e.timeStamp - start.time > 450) return
+        start.handled = true
+        if (key) navigate(key)
+        else (e.target as Element).closest<HTMLElement>('a, button')?.click()
       }}
       onClickCapture={e => {
-        if (e.detail && gesture.current?.moved) e.stopPropagation()
+        if (e.detail && gesture.current?.handled) {
+          e.preventDefault()
+          e.stopPropagation()
+        }
       }}>
       <div className={styles.photo}>
-        <button className={styles.cover} onClick={open} aria-label="Open project">
+        <Link className={styles.cover} href={href} prefetch={false} scroll={false} onNavigate={onOpen} aria-label="Open project">
           {url ? <Photo key={url} url={url} title={title} cover={photo === 0 ? project.cover : undefined}
             onReady={onPhotoReady} /> : <span>Image unavailable</span>}
-        </button>
+        </Link>
         {project.images.length > 1 && <button className={styles.photoIndex} onClick={next} aria-label="Next image">
           {folio(photo)} / {folio(project.images.length - 1)}　→
         </button>}
       </div>
-      <button className={styles.info} onClick={open} aria-label={'Open ' + title}>
+      <Link className={styles.info} href={href} prefetch={false} scroll={false} onNavigate={onOpen} aria-label={'Open ' + title}>
         <span className={styles.category}>{project.category}</span>
         <span className={styles.title} data-long={title.length > 33}>{title}</span>
         <span className={styles.description}>{project.description || 'No project description available.'}</span>
         <span className={styles.open} aria-hidden="true">↗</span>
-      </button>
+      </Link>
     </div>
     {reader && <div className={styles.reader}>
       {view !== 'Profile' && <div className={styles.exit}>
         <button onClick={close} aria-label="Back to cartridge">← &nbsp; Back to cartridge</button>
         {view === 'Team' && <a href="/team">Full screen ↗</a>}
-        {view === 'Project' && <span><kbd>B</kbd> / <kbd>Esc</kbd></span>}
       </div>}
       <iframe key={reader} title={reader}
-        style={preview ? { background: 'center / contain no-repeat url("' + preview + '")' } : undefined}
         onLoad={e => {
           if (reader === 'App') fitApp(e.currentTarget)
-          if (reader === 'Project') e.currentTarget.focus()
         }}
-        src={reader === 'Project' ? '/project/' + project.id + '?console=1' : reader === 'Team' ? '/team?console=1' : '/app'} />
+        src={reader === 'Team' ? '/team?console=1' : '/app'} />
     </div>}
   </div>
 }
 
 export default function Console({ projects }: { projects: Project[] }) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const readingProject = pathname.startsWith('/project/')
   const stage = useRef<HTMLElement>(null)
   const faceRef = useRef<HTMLDivElement>(null)
   const rail = useRef<HTMLDivElement>(null)
@@ -222,9 +229,19 @@ export default function Console({ projects }: { projects: Project[] }) {
   const enable3D = model === 'loading' || model === 'ready'
   const count = projects.length
   const team = view === 'Team' || view === 'Profile'
-  const expanded = view === 'Project' || view === 'Profile'
-  const project = projects[view === 'Project' ? selected : loaded]
+  const expanded = view === 'Profile'
+  const project = projects[loaded]
   useReaderFullscreen(expanded, () => press('KeyB'))
+
+  // The parallel route keeps the console page and its original tab title mounted.
+  useEffect(() => {
+    if (!readingProject) return
+    const current = projects.find(item => projectHref(item.id) === pathname)
+    if (!current) return
+    const previous = document.title
+    document.title = projectTitle(current.title)
+    return () => { document.title = previous }
+  }, [pathname, projects, readingProject])
 
   useEffect(() => {
     machine.current?.setTeamMode(team)
@@ -300,16 +317,16 @@ export default function Console({ projects }: { projects: Project[] }) {
   }
 
   useEffect(() => {
-    if (!team && view !== 'Project') return
+    if (!team) return
     const message = (event: MessageEvent) => {
       if (event.origin !== location.origin || event.source !== faceRef.current?.querySelector('iframe')?.contentWindow) return
       const type = event.data?.type
-      if (team && type === 'ooo:team-profile') setView(event.data.open ? 'Profile' : 'Team')
-      if ((team && type === 'ooo:team-exit') || (view === 'Project' && type === 'ooo:project-exit')) setView(null)
+      if (type === 'ooo:team-profile') setView(event.data.open ? 'Profile' : 'Team')
+      if (type === 'ooo:team-exit') setView(null)
     }
     window.addEventListener('message', message)
     return () => window.removeEventListener('message', message)
-  }, [team, view])
+  }, [team])
 
   function press(key: Key, direction = 1) {
     machine.current?.press(key)
@@ -324,7 +341,10 @@ export default function Console({ projects }: { projects: Project[] }) {
     if (key === 'Up' || key === 'Down' || key === 'Crank') return select(key === 'Up' ? -1 : 1)
     click()
     if (key === 'Team' || key === 'App') setView(v => v === key ? null : key)
-    if (key === 'KeyA') setView('Project')
+    if (key === 'KeyA') {
+      setView(null)
+      router.push(projectHref(projects[wrap(goal.current, count)].id), { scroll: false })
+    }
     if (key === 'KeyB') {
       if (view) setView(null)
       else browse(-1)
@@ -337,10 +357,12 @@ export default function Console({ projects }: { projects: Project[] }) {
   const swipe = useRef<{ x: number; y: number; moved: boolean } | null>(null)
   const lastTap = useRef(-Infinity)
 
-  const aHold = useAdminHold(view, blocked)
+  const aHold = useAdminHold(view, blocked || readingProject)
   const aTap = useRef(false)
   const aLabel = view === 'Team' ? 'A · Dress up or save' : 'A · Open project'
   const keyboard = useEffectEvent((e: KeyboardEvent) => {
+    // The console stays mounted behind the project dialog.
+    if (readingProject) return
     if (e.type === 'keyup') {
       if (e.key.toLowerCase() === 'a' && aHold.end('keyboard')) press('KeyA')
       return
@@ -351,7 +373,7 @@ export default function Console({ projects }: { projects: Project[] }) {
       a: 'KeyA', b: 'KeyB', Escape: 'KeyB',
     }
     const key = keys[e.key]
-    if (!key || (view === 'Project' && key !== 'KeyB')) return
+    if (!key) return
     if (e.repeat && (key === 'KeyB' || key === 'KeyA')) return
     e.preventDefault()
     const inRail = rail.current?.contains(e.target as Node)
@@ -426,9 +448,10 @@ export default function Console({ projects }: { projects: Project[] }) {
     <h1 className="sr-only">Out Of Office Design — Project Console</h1>
     <div className={styles.face} ref={faceRef}>
       <div className={styles.shell} onClick={() => press('Body')} aria-hidden="true" />
-      <Screen project={project} view={view} photo={photo} next={() => press('Right')} navigate={press}
+      <Screen project={project} href={projectHref(projects[selected].id)} view={view} photo={photo}
+        next={() => press('Right')} navigate={press}
         onPhotoReady={() => setPhotoReady(true)}
-        open={() => press('KeyA')} close={() => { click(); setView(null) }} />
+        onOpen={click} close={() => { click(); setView(null) }} />
       <div className={styles.brand}><StudioLogo className={styles.logo} />
         <span>OUT OF<br/>OFFICE DESIGN</span>
       </div>
