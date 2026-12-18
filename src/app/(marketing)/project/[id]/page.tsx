@@ -9,6 +9,6 @@ export default async function ProjectPage({ params, searchParams }: Props) {
   const embedded = (await searchParams).console === '1'
   return <main className="folio-page project-page" data-embedded={embedded}>
     {!embedded && <ProjectActions id={(await params).id} />}
-    <ProjectDetail params={params} />
+    <ProjectDetail params={params} standalone={!embedded} />
   </main>
 }

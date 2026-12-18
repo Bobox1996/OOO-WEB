@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default async function ProjectDetail({ params }: Props) {
+export default async function ProjectDetail({ params, standalone }: Props & { standalone?: boolean }) {
   const project = await getProject((await params).id)
   if (!project) notFound()
   const { images, cover } = project
@@ -42,6 +42,6 @@ export default async function ProjectDetail({ params }: Props) {
       {project.team && <div><dt>Team</dt><dd>{project.team}</dd></div>}
     </dl>
     <ProjectPageClient images={images} title={project.title} description={project.description}
-      preview={cover ? covers[cover.url]?.src : undefined} />
+      preview={!standalone && cover ? covers[cover.url]?.src : undefined} />
   </>
 }

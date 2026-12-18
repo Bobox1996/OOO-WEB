@@ -172,6 +172,7 @@
   text-transform: inherit; letter-spacing: inherit;
 }
 .project-actions :is(button, a):hover { text-decoration: underline; text-underline-offset: .25em; }
+.project-actions .copy-link:disabled { visibility: hidden; }
 .copy-link svg { color: #cc4117; }
 .project-actions input { width: 100%; min-width: 0; padding: 8px; border: 1px solid var(--rule); font-size: 16px; }
 .project-page .project-facts { row-gap: 12px; overflow-wrap: anywhere; }
