@@ -393,6 +393,7 @@ export default function Console({ projects }: { projects: Project[] }) {
   }, [])
 
   const upcoming = projects[selected].cover?.src
+  const projectUrl = projectHref(projects[selected].id)
 
   const crankDrag = useRef<{ y: number; moved: boolean } | null>(null)
   function keyButton(key: Key, label: string, text?: string) {
@@ -448,7 +449,7 @@ export default function Console({ projects }: { projects: Project[] }) {
     <h1 className="sr-only">Out Of Office Design — Project Console</h1>
     <div className={styles.face} ref={faceRef}>
       <div className={styles.shell} onClick={() => press('Body')} aria-hidden="true" />
-      <Screen project={project} href={projectHref(projects[selected].id)} view={view} photo={photo}
+      <Screen project={project} href={projectUrl} view={view} photo={photo}
         next={() => press('Right')} navigate={press}
         onPhotoReady={() => setPhotoReady(true)}
         onOpen={click} close={() => { click(); setView(null) }} />
@@ -485,6 +486,10 @@ export default function Console({ projects }: { projects: Project[] }) {
           <circle cx="50" cy="50" r="43" pathLength="100" />
         </svg>}
       </button>
+      {!view && <Link className={styles.access} href={projectUrl} prefetch={false} scroll={false}
+        onNavigate={click} aria-label={'Access ' + projects[selected].title}>
+        access <span aria-hidden="true">↗</span>
+      </Link>}
       {keyButton('KeyB', view === 'Team' ? 'B · Cancel or back' : 'B · Back or previous image', 'B')}
       {keyButton('Team', 'Team', 'TEAM')}
       {keyButton('App', 'App', 'APP')}

@@ -64,7 +64,6 @@ export function ProjectDialog({ id, children }: { id: string; children: React.Re
   }, [])
   return <dialog ref={ref} className="portfolio project-dialog" aria-label="Project details"
     onCancel={e => { e.preventDefault(); close() }}
-    onClick={e => { if (e.target === e.currentTarget) close() }}
     onKeyDown={e => {
       if (e.key === 'b' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) close()
     }}>

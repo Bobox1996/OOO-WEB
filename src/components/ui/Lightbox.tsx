@@ -51,7 +51,7 @@ export default function Lightbox({ images, currentIndex, onClose, onPrev, onNext
   }, [currentIndex, images])
 
   return (
-    <div className="fixed inset-0 z-50 bg-white flex items-center justify-center">
+    <div className="project-lightbox fixed inset-0 z-50 bg-white flex items-center justify-center">
       {/* Close button */}
       <button
         aria-label="Close image"
