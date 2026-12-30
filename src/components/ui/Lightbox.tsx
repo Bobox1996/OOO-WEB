@@ -16,7 +16,10 @@ export default function Lightbox({ images, currentIndex, onClose, onPrev, onNext
   const currentImage = images[currentIndex]
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if (e.key === 'Escape') onClose()
+    if (e.key === 'Escape') {
+      e.preventDefault() // Keep the underlying project dialog open.
+      onClose()
+    }
     if (e.key === 'ArrowLeft') onPrev()
     if (e.key === 'ArrowRight') onNext()
   }, [onClose, onPrev, onNext])
@@ -48,9 +51,10 @@ export default function Lightbox({ images, currentIndex, onClose, onPrev, onNext
   }, [currentIndex, images])
 
   return (
-    <div className="fixed inset-0 z-50 bg-white flex items-center justify-center">
+    <div className="project-lightbox fixed inset-0 z-50 bg-white flex items-center justify-center">
       {/* Close button */}
       <button
+        aria-label="Close image"
         onClick={onClose}
         className="absolute top-6 right-6 p-2 hover:opacity-50 transition-opacity z-10"
       >

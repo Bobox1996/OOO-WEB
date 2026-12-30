@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import ArchiveImage from './ArchiveImage'
-import type { CatalogProject } from '@/lib/portfolio'
+import { projectHref, type CatalogProject } from '@/lib/portfolio'
 
 function randomSource(seed: number) {
   return () => {
@@ -27,12 +27,12 @@ export default function ImageArchive({ projects, seed }: { projects: CatalogProj
       {row.map(({ image, project, cover, width, inset, drop }) => {
         const size = cover ? 92 + width * 8 : 57 + width * 24
         return <div className="archive-cell" key={image.id}>
-          <Link href={'/project/' + project.id} prefetch={false} aria-label={'Open ' + project.title}
+          <a href={projectHref(project.id)} aria-label={'Open ' + project.title}
             className={'archive-print' + (cover ? ' cover-print' : '')}
             style={{ width: size + '%', marginInlineStart: ((100 - size) * inset) + '%', marginTop: 'calc(' + drop + ' * var(--archive-drop))' }}>
             <ArchiveImage src={image.url} alt={project.title} width={1000} height={750}
               sizes="(max-width: 650px) 90vw, 48vw" loading="lazy" />
-          </Link>
+          </a>
         </div>
       })}
     </div>)}</div>

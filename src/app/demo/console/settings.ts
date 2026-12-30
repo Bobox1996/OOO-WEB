@@ -1,5 +1,4 @@
 export type Cover = { src: string; placeholder?: `data:image/${string}` }
-export const modelMedia = '(min-width: 701px) and (min-height: 541px), (min-width: 1025px)'
 
 export type Project = {
   id: string
