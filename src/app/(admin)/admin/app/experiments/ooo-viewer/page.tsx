@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Studio } from './studio'
-import { asset, backgrounds, defaults, listProducts, presets, readModel, removeProduct, samples, writeProduct, type Product, type Settings } from './library'
+import { asset, backgrounds, combineProducts, defaults, listProducts, presets, readModel, removeProduct, samples, writeProduct, type Product, type Settings } from './library'
+import { createClient } from '@/services/supabase/client'
+import { cloudDelete, cloudFile, cloudSave, SyncError } from './cloud'
+import { CloudDialog, useCloud, type Cloud } from './sync'
 import Icon, { type Glyph } from './icons'
 import s from './viewer.module.css'
 
@@ -17,6 +20,15 @@ const serial = (n: number) => String(n).padStart(2, '0')
 const fileSize = (n: number) => n >= 1048576 ? (n / 1048576).toFixed(2) + ' MB' : Math.ceil(n / 1024) + ' KB'
 
 export default function Viewer() {
+  const cloud = useCloud()
+  return <Workspace key={cloud.generation} cloud={cloud} />
+}
+
+function modelFile(item: Product) {
+  return item.cloud && !item.sample ? cloudFile(createClient(), item) : readModel(item)
+}
+
+function Workspace({ cloud }: { cloud: Cloud }) {
   const host = useRef<HTMLDivElement>(null)
   const studio = useRef<Studio | null>(null)
   const upload = useRef<HTMLInputElement>(null)
@@ -37,7 +49,9 @@ export default function Viewer() {
   const [spinning, setSpinning] = useState(false)
   const [menu, setMenu] = useState('')
   const [returnUrl, setReturnUrl] = useState('')
-  const products = [...collection.filter(p => !p.sample), ...samples.map(p => collection.find(c => p.id === c.id) ?? p)]
+  const [dialog, setDialog] = useState<'sync' | 'save' | null>(null)
+  const [localFallback, setLocalFallback] = useState(false)
+  const { products, pending } = combineProducts(collection, cloud.entries)
   const active = products.findIndex(p => p.id === current.id)
   const disabled = !!busy || !backend
 
@@ -101,13 +115,15 @@ export default function Viewer() {
     if (!engine || busy) return
     if (active === -1 && !window.confirm('Discard the unsaved model?')) return
     setBusy('Opening model')
+    setLocalFallback(false)
     setError('')
     setMessage('')
     setMenu('')
     setSpinning(false)
     engine.rotate(false)
     try {
-      const file = incoming ?? await readModel(item)
+      const file = incoming ?? await modelFile(item)
+      if (engine !== studio.current) return
       const next = item.settings ?? (incoming ? settings : defaults)
       await engine.show(file, item, next)
       if (engine !== studio.current) return
@@ -129,40 +145,91 @@ export default function Viewer() {
     void open({ id: crypto.randomUUID(), name: file.name.slice(0, -4) || 'Untitled',
       bytes: file.size, filename: file.name, thumb: '' }, file)
   }
-  async function save() {
+  async function save(local = false) {
     const engine = studio.current
     if (!blob.current || !engine || busy) return
+    if (!local && !cloud.ready) { setDialog('save'); return }
+    setDialog(null)
+    setLocalFallback(false)
     setError('')
-    setBusy('Saving')
+    setBusy(local ? 'Saving locally' : 'Saving to cloud')
     try {
       engine.rotate(false)
       setSpinning(false)
-      const item = { ...current, ...engine.snapshot(settings), settings, savedAt: Date.now() }
-      await writeProduct(item, blob.current)
-      setCollection(prev => [item, ...prev.filter(p => p.id !== item.id)])
+      let item: Product = { ...current, ...engine.snapshot(settings), settings, savedAt: Date.now() }
+      if (local) {
+        if (item.cloud) throw new SyncError('Reconnect to save this cloud model.')
+        await writeProduct(item, blob.current)
+        setCollection(prev => [item, ...prev.filter(p => p.id !== item.id)])
+      } else {
+        if (!cloud.user) throw new SyncError('Sign in to save to the cloud.')
+        const existing = cloud.entries.find(p => p.id === item.id)
+        if (existing && !item.cloud) {
+          if (!window.confirm('Replace the cloud view for "' + item.name + '" with this view?')) return
+          item.cloud = existing.cloud
+        }
+        item = await cloudSave(createClient(), cloud.user.id, item, blob.current)
+        cloud.update(item)
+      }
       setCurrent(item)
       setLibraryOpen(true)
       document.querySelector('.' + s.library + ' ul')?.scrollTo(0, 0)
-      notify('Saved to Product Library on this device')
-    } catch {
-      setError('Save failed. Check available browser storage and try again.')
+      notify(local ? 'Saved on this device only' : 'Saved to your cloud library')
+    } catch (e) {
+      setLocalFallback(!local && !current.cloud && !cloud.entries.some(item => item.id === current.id))
+      setError(e instanceof SyncError ? e.message : local
+        ? 'Local save failed. Check available browser storage.' : 'Cloud save failed. Check your connection and retry.')
+    } finally { setBusy('') }
+  }
+  async function importLocal() {
+    if (!cloud.user || !cloud.ready || busy || !pending.length) return
+    const account = cloud.user
+    if (!window.confirm('Copy ' + pending.length + ' local item(s) to ' + account.email +
+      '? Originals will stay in this browser.')) return
+    setError('')
+    let failed = 0
+    try {
+      for (const [index, item] of pending.entries()) {
+        if (!studio.current) return
+        setBusy('Syncing ' + (index + 1) + ' / ' + pending.length)
+        try {
+          const file = await readModel(item)
+          if (!studio.current) return
+          const saved = await cloudSave(createClient(), account.id, item, file)
+          cloud.update(saved)
+          if (current.id === saved.id) setCurrent(saved)
+        } catch { failed++ }
+      }
+      if (failed) setError(failed + ' item(s) could not sync. Local copies are safe. Refresh and retry.')
+      else notify('Synced ' + pending.length + ' item(s) to your cloud library')
     } finally { setBusy('') }
   }
   async function remove(item: Product) {
     setMenu('')
-    if (!window.confirm('Delete “' + item.name + '” from this browser?')) return
+    const destination = item.cloud ? 'your cloud library on all devices? Any local copies will remain.' : 'this browser?'
+    if (!window.confirm('Delete "' + item.name + '" from ' + destination)) return
+    setError('')
     try {
       if (current.id === item.id) await open(samples[0])
-      await removeProduct(item.id)
-      setCollection(prev => prev.filter(p => p.id !== item.id))
-      notify('Removed from Product Library')
-    } catch { setError('Could not remove this model.') }
+      setBusy('Removing')
+      if (item.cloud) {
+        await cloudDelete(createClient(), item)
+        cloud.update(item, true)
+      } else {
+        await removeProduct(item.id)
+        setCollection(prev => prev.filter(p => p.id !== item.id))
+      }
+      notify(item.cloud ? 'Removed from your cloud library' : 'Removed from this browser')
+    } catch (e) { setError(e instanceof SyncError ? e.message : 'Could not remove this model.') }
+    finally { setBusy('') }
   }
   async function download(item: Product) {
     setMenu('')
     try {
       const a = document.createElement('a')
-      a.href = URL.createObjectURL(await readModel(item))
+      const file = await modelFile(item)
+      if (!studio.current) return
+      a.href = URL.createObjectURL(file)
       a.download = item.filename
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 60000)
@@ -221,7 +288,9 @@ export default function Viewer() {
             <rect x="1" y="1" width="14" height="20" rx="7" /><path d="M8 5v4" strokeLinecap="round" />
           </svg>Drag to orbit</button>
         {(error || busy || message) && <div className={s.toast} role={error ? 'alert' : 'status'}>
-          {error || busy || message}{error && <Tool icon="close" label="Dismiss" onClick={() => setError('')} />}</div>}
+          {error || busy || message}
+          {error && localFallback && <button className={s.link} onClick={() => save(true)}>Save on this device</button>}
+          {error && <Tool icon="close" label="Dismiss" onClick={() => { setError(''); setLocalFallback(false) }} />}</div>}
       </section>
       {!hide && <aside className={s.panel} aria-label="Control panel" data-library={libraryOpen}>
         <div className={s.panelHead}>
@@ -231,7 +300,7 @@ export default function Viewer() {
               choose(e.target.files?.[0]); e.target.value = ''
             }} />
             <button disabled={disabled} onClick={() => upload.current?.click()}><Icon name="upload" size={17} /> Upload GLB</button>
-            <button disabled={disabled} onClick={save} title="Save this view in this browser"><Icon name="save" size={17} /> Save</button>
+            <button disabled={disabled || cloud.checking} onClick={() => save()} title={cloud.ready ? 'Save to your cloud library' : 'Choose where to save'}><Icon name="save" size={17} /> Save</button>
           </div>
         </div>
         <div className={s.mobileTabs}>
@@ -261,17 +330,31 @@ export default function Viewer() {
         </section>
         <section className={s.library}>
           <div className={s.label}><h2>Product Library</h2><span>{serial(products.length)}</span></div>
+          <div className={s.sync} data-active={cloud.ready}>
+            <button disabled={!!busy || cloud.checking} onClick={() => setDialog('sync')} title={cloud.user?.email}
+              aria-label={cloud.user ? 'Cloud account' : 'Cloud sync'}>
+              {cloud.checking ? 'Connecting…' : cloud.issue ? 'Cloud unavailable' : cloud.ready ? 'Cloud account' : 'Cloud sync'}
+            </button>
+            {cloud.ready && pending.length > 0 &&
+              <button disabled={disabled} onClick={importLocal}>Sync {pending.length} local</button>}
+            {cloud.user && !cloud.checking && <button disabled={!!busy} onClick={async () => {
+              setBusy('Refreshing library')
+              setError('')
+              try { await cloud.refresh() } finally { setBusy('') }
+            }}>Refresh</button>}
+            {!cloud.user && !cloud.checking && <span>On this device</span>}
+          </div>
           <ul>{products.map(item => <li key={item.id} data-selected={item.id === current.id}>
             <button className={s.product} disabled={disabled} aria-label={item.name}
               aria-current={item.id === current.id} onClick={() => open(item)}>
               <span className={s.thumb} style={{ backgroundImage: 'url(' + item.thumb + ')' }} />
-              <span><strong title={item.name}>{item.name}</strong><small>GLB&nbsp; · &nbsp;{fileSize(item.bytes)}</small></span>
+              <span><strong title={item.name}>{item.name}</strong><small>{item.cloud ? 'Cloud' : item.sample ? 'GLB' : 'Local'}&nbsp; · &nbsp;{fileSize(item.bytes)}</small></span>
             </button>
             <div data-options><Tool icon="more" label={'More options for ' + item.name} disabled={disabled}
               onClick={() => setMenu(menu === item.id ? '' : item.id)} /></div>
             {menu === item.id && <div className={s.menu}>
               <button onClick={() => download(item)}>Download GLB</button>
-              {!item.sample && <button onClick={() => remove(item)}>Delete</button>}
+              {!item.sample && <button onClick={() => remove(item)}>{item.cloud ? 'Delete from cloud' : 'Delete local'}</button>}
             </div>}
           </li>)}</ul>
         </section>
@@ -281,12 +364,16 @@ export default function Viewer() {
         </footer>
       </aside>}
       {drag && <div className={s.drop}>Drop a GLB to preview</div>}
+      {dialog && <CloudDialog cloud={cloud} saving={dialog === 'save' && !current.cloud}
+        close={() => { setDialog(null); setLibraryOpen(true) }}
+        saveHere={() => save(true)} saveOnline={() => save()} />}
       <dialog ref={help} className={s.help} onClick={e => { if (e.target === e.currentTarget) help.current?.close() }}>
         <div>
           <div className={s.label}><h2>Viewer controls</h2><Tool icon="close" label="Close" onClick={() => help.current?.close()} /></div>
           <p>Drag to orbit. Right-drag or use two fingers to pan. Scroll or pinch to zoom.</p>
           <p>Drop a self-contained GLB here or use Upload GLB. In Blender, export as glTF 2.0 with the GLB format and embedded textures.</p>
-          <p>Save stores the model, thumbnail, camera and lighting in this browser. Clearing site data removes saved models. Use the model menu to download a copy.</p>
+          <p>Sign in under Cloud sync to save models, thumbnails, cameras and lighting across devices. Use the same OOO account and select Refresh on your other device.</p>
+          <p>Local models stay in this browser until you choose Sync. Clearing site data removes local copies. Use the model menu to download a GLB.</p>
         </div>
       </dialog>
     </main>

@@ -1,6 +1,6 @@
 {
   "title": "OOO Viewer",
   "author": "Out Of Office",
-  "version": "1.0.0",
-  "description": "Preview GLB products and architecture in studio lighting. Save models and views in this browser."
+  "version": "1.1.0",
+  "description": "Preview GLB products and architecture in studio lighting. Sync models and views across devices with an OOO account."
 }

@@ -151,6 +151,25 @@
 .help > div { padding: 23px 30px 32px; }
 .help::backdrop { background: #12121244; }
 .help p { margin-top: 16px; line-height: 1.5; }
+.sync { display: flex; align-items: center; flex: none; gap: 10px; margin-top: 6px; font-size: 12px; color: #555652; }
+.sync button { min-height: 29px; text-decoration: underline; text-underline-offset: 3px; }
+.sync button:first-child { margin-right: auto; color: #181916; font-weight: 600; }
+.sync[data-active=true] button:first-child { text-decoration: none; }
+.sync button:first-child::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px;
+  border-radius: 50%; border: 1px solid #73746e; vertical-align: 1px; }
+.sync[data-active=true] button:first-child::before { background: #63836c; border-color: #63836c; }
+.sync button:hover, .link:hover { opacity: .7; }
+.account { width: min(385px,92vw); overflow-wrap: anywhere; }
+.account form label { display: block; font-size: 13px; margin-top: 19px; }
+.account input { display: block; width: 100%; margin-top: 6px; padding: 9px 11px; border-radius: 5px;
+  color: #171716; border: 1px solid #c2c2be; background: #fff; font-size: 16px; }
+.account p[role=alert] { color: #933529; }
+.account .link, .toast .link { text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
+.account .primary, .account .secondary { display: block; width: 100%; margin-top: 18px; padding: 12px;
+  border-radius: 5px; background: #191918; color: white; font-weight: 600; }
+.account .secondary { margin-top: 9px; border: 1px solid #b8b8b5; color: #171716; background: transparent; }
+.account .primary:hover { background: #343533; }
+.account .secondary:hover { background: #efefed; }
 @media(max-height:800px) {
   .panel { --gap: 17px; }
   .actions { margin-top: 11px; }
