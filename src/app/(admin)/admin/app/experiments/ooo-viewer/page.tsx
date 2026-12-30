@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Studio } from './studio'
 import { asset, backgrounds, combineProducts, defaults, listProducts, presets, readModel, removeProduct, samples, writeProduct, type Product, type Settings } from './library'
 import { createClient } from '@/services/supabase/client'
-import { cloudDelete, cloudFile, cloudSave, SyncError } from './cloud'
+import { canEdit, cloudDelete, cloudFile, cloudSave, SyncError } from './cloud'
 import { CloudDialog, useCloud, type Cloud } from './sync'
 import Icon, { type Glyph } from './icons'
 import s from './viewer.module.css'
@@ -53,6 +53,7 @@ function Workspace({ cloud }: { cloud: Cloud }) {
   const [localFallback, setLocalFallback] = useState(false)
   const { products, pending } = combineProducts(collection, cloud.entries)
   const active = products.findIndex(p => p.id === current.id)
+  const readOnly = !canEdit(current, cloud.user?.id)
   const disabled = !!busy || !backend
 
   const notify = useCallback((text: string) => {
@@ -147,7 +148,7 @@ function Workspace({ cloud }: { cloud: Cloud }) {
   }
   async function save(local = false) {
     const engine = studio.current
-    if (!blob.current || !engine || busy) return
+    if (!blob.current || !engine || busy || readOnly) return
     if (!local && !cloud.ready) { setDialog('save'); return }
     setDialog(null)
     setLocalFallback(false)
@@ -174,7 +175,7 @@ function Workspace({ cloud }: { cloud: Cloud }) {
       setCurrent(item)
       setLibraryOpen(true)
       document.querySelector('.' + s.library + ' ul')?.scrollTo(0, 0)
-      notify(local ? 'Saved on this device only' : 'Saved to your cloud library')
+      notify(local ? 'Saved on this device only' : cloud.publishing ? 'Published to the public library' : 'Saved to your cloud library')
     } catch (e) {
       setLocalFallback(!local && !current.cloud && !cloud.entries.some(item => item.id === current.id))
       setError(e instanceof SyncError ? e.message : local
@@ -184,8 +185,9 @@ function Workspace({ cloud }: { cloud: Cloud }) {
   async function importLocal() {
     if (!cloud.user || !cloud.ready || busy || !pending.length) return
     const account = cloud.user
-    if (!window.confirm('Copy ' + pending.length + ' local item(s) to ' + account.email +
-      '? Originals will stay in this browser.')) return
+    const action = cloud.publishing ? 'Publish ' + pending.length + ' local item(s) for everyone to view' :
+      'Copy ' + pending.length + ' local item(s) to ' + account.email
+    if (!window.confirm(action + '? Originals will stay in this browser.')) return
     setError('')
     let failed = 0
     try {
@@ -201,19 +203,23 @@ function Workspace({ cloud }: { cloud: Cloud }) {
         } catch { failed++ }
       }
       if (failed) setError(failed + ' item(s) could not sync. Local copies are safe. Refresh and retry.')
-      else notify('Synced ' + pending.length + ' item(s) to your cloud library')
+      else notify(cloud.publishing ? 'Published to the public library' : 'Synced ' + pending.length + ' item(s) to your cloud library')
     } finally { setBusy('') }
   }
   async function remove(item: Product) {
     setMenu('')
-    const destination = item.cloud ? 'your cloud library on all devices? Any local copies will remain.' : 'this browser?'
+    if (!canEdit(item, cloud.user?.id)) return
+    const destination = !item.cloud ? 'this browser?' : cloud.publishing
+      ? 'the public library for everyone? Any local copies will remain.'
+      : 'your cloud library on all devices? Any local copies will remain.'
     if (!window.confirm('Delete "' + item.name + '" from ' + destination)) return
     setError('')
     try {
       if (current.id === item.id) await open(samples[0])
       setBusy('Removing')
       if (item.cloud) {
-        await cloudDelete(createClient(), item)
+        if (!cloud.ready || !cloud.user) throw new SyncError('Reconnect to manage cloud models.')
+        await cloudDelete(createClient(), item, cloud.user.id)
         cloud.update(item, true)
       } else {
         await removeProduct(item.id)
@@ -300,7 +306,10 @@ function Workspace({ cloud }: { cloud: Cloud }) {
               choose(e.target.files?.[0]); e.target.value = ''
             }} />
             <button disabled={disabled} onClick={() => upload.current?.click()}><Icon name="upload" size={17} /> Upload GLB</button>
-            <button disabled={disabled || cloud.checking} onClick={() => save()} title={cloud.ready ? 'Save to your cloud library' : 'Choose where to save'}><Icon name="save" size={17} /> Save</button>
+            <button disabled={disabled || cloud.checking || readOnly} onClick={() => save()}
+              title={readOnly ? 'Public preview · read only' : cloud.publishing ? 'Publish for everyone to view' : 'Save model'}>
+              <Icon name="save" size={17} /> {cloud.publishing ? 'Publish' : 'Save'}
+            </button>
           </div>
         </div>
         <div className={s.mobileTabs}>
@@ -330,29 +339,30 @@ function Workspace({ cloud }: { cloud: Cloud }) {
         </section>
         <section className={s.library}>
           <div className={s.label}><h2>Product Library</h2><span>{serial(products.length)}</span></div>
-          <div className={s.sync} data-active={cloud.ready}>
+          <div className={s.sync} data-active={!cloud.checking && !cloud.issue}>
             <button disabled={!!busy || cloud.checking} onClick={() => setDialog('sync')} title={cloud.user?.email}
-              aria-label={cloud.user ? 'Cloud account' : 'Cloud sync'}>
-              {cloud.checking ? 'Connecting…' : cloud.issue ? 'Cloud unavailable' : cloud.ready ? 'Cloud account' : 'Cloud sync'}
+              aria-label={cloud.user ? 'Cloud account' : 'Sign in'}>
+              {cloud.checking ? 'Connecting…' : cloud.issue ? 'Cloud unavailable' : cloud.publishing ? 'OOO Studio' : cloud.ready ? 'Cloud account' : 'Sign in'}
             </button>
             {cloud.ready && pending.length > 0 &&
-              <button disabled={disabled} onClick={importLocal}>Sync {pending.length} local</button>}
-            {cloud.user && !cloud.checking && <button disabled={!!busy} onClick={async () => {
+              <button disabled={disabled} onClick={importLocal}>{cloud.publishing ? 'Publish' : 'Sync'} {pending.length} local</button>}
+            {!cloud.checking && <button disabled={!!busy} onClick={async () => {
               setBusy('Refreshing library')
               setError('')
               try { await cloud.refresh() } finally { setBusy('') }
             }}>Refresh</button>}
-            {!cloud.user && !cloud.checking && <span>On this device</span>}
           </div>
           <ul>{products.map(item => <li key={item.id} data-selected={item.id === current.id}>
             <button className={s.product} disabled={disabled} aria-label={item.name}
               aria-current={item.id === current.id} onClick={() => open(item)}>
               <span className={s.thumb} style={{ backgroundImage: 'url(' + item.thumb + ')' }} />
-              <span><strong title={item.name}>{item.name}</strong><small>{item.cloud ? 'Cloud' : item.sample ? 'GLB' : 'Local'}&nbsp; · &nbsp;{fileSize(item.bytes)}</small></span>
+              <span><strong title={item.name}>{item.name}</strong><small>{item.cloud
+                ? item.cloud.userId === cloud.studioId ? 'Public' : 'Cloud'
+                : item.sample ? 'GLB' : 'Local'}&nbsp; · &nbsp;{fileSize(item.bytes)}</small></span>
             </button>
-            <div data-options><Tool icon="more" label={'More options for ' + item.name} disabled={disabled}
-              onClick={() => setMenu(menu === item.id ? '' : item.id)} /></div>
-            {menu === item.id && <div className={s.menu}>
+            {canEdit(item, cloud.user?.id) && <div data-options><Tool icon="more" label={'More options for ' + item.name} disabled={disabled}
+              onClick={() => setMenu(menu === item.id ? '' : item.id)} /></div>}
+            {canEdit(item, cloud.user?.id) && menu === item.id && <div className={s.menu}>
               <button onClick={() => download(item)}>Download GLB</button>
               {!item.sample && <button onClick={() => remove(item)}>{item.cloud ? 'Delete from cloud' : 'Delete local'}</button>}
             </div>}
@@ -372,7 +382,8 @@ function Workspace({ cloud }: { cloud: Cloud }) {
           <div className={s.label}><h2>Viewer controls</h2><Tool icon="close" label="Close" onClick={() => help.current?.close()} /></div>
           <p>Drag to orbit. Right-drag or use two fingers to pan. Scroll or pinch to zoom.</p>
           <p>Drop a self-contained GLB here or use Upload GLB. In Blender, export as glTF 2.0 with the GLB format and embedded textures.</p>
-          <p>Sign in under Cloud sync to save models, thumbnails, cameras and lighting across devices. Use the same OOO account and select Refresh on your other device.</p>
+          <p>Explore public OOO models without signing in. Select Refresh for the latest work. Only the OOO studio account can publish models and saved views.</p>
+          <p>Sign in to manage your own library across devices. Personal cloud saves stay private.</p>
           <p>Local models stay in this browser until you choose Sync. Clearing site data removes local copies. Use the model menu to download a GLB.</p>
         </div>
       </dialog>

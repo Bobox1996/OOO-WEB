@@ -16,7 +16,7 @@ const hook = registerHooks({
     return next(path, context)
   },
 })
-const { cloudSave, cloudFile, cloudDelete, cloudList } = await import(new URL('cloud.ts', viewer))
+const { canEdit, cloudSave, cloudFile, cloudDelete, cloudList, viewerLibrary } = await import(new URL('cloud.ts', viewer))
 hook.deregister()
 
 const owner = crypto.randomUUID()
@@ -37,7 +37,8 @@ function fixture() {
     global: { async fetch(url, init) {
       const { pathname, searchParams } = new URL(url)
       requests.push([init.method, pathname])
-      if (pathname === '/rest/v1/rpc/viewer_can_sync') return response(true)
+      if (pathname === '/rest/v1/viewer_studio') return response({ user_id: owner })
+      if (pathname === '/rest/v1/rpc/viewer_can_sync') return response(!stub.blocked)
       if (pathname === '/storage/v1/object/ooo-viewer/' + path) {
         if (init.method === 'GET') return new Response(bytes)
         const blob = init.body.get('')
@@ -52,6 +53,7 @@ function fixture() {
       }
       assert.equal(pathname, '/rest/v1/viewer_products')
       if (init.method === 'GET') {
+        if (stub.personal && searchParams.get('user_id') === 'eq.' + stub.personal.user_id) return response([stub.personal])
         assert.equal(searchParams.get('user_id'), 'eq.' + owner)
         return response(row ? [row] : [])
       }
@@ -97,13 +99,48 @@ test('private model and camera round-trip, metadata-only updates and stale edit 
   const changed = { ...first, settings: { ...defaults, exposure: 1.5 } }
   const second = await cloudSave(mock.client, owner, changed, file)
   await assert.rejects(cloudSave(mock.client, owner, first, file), /another device/)
-  await assert.rejects(cloudDelete(mock.client, first), /another device/)
+  await assert.rejects(cloudDelete(mock.client, first, owner), /another device/)
   await assert.rejects(cloudSave(mock.client, crypto.randomUUID(), first, file), /account changed/)
   assert.equal((await cloudList(mock.client, owner))[0].settings.exposure, 1.5)
   assert.equal(mock.requests.filter(([method, route]) => method === 'POST' && route.startsWith('/storage')).length, 1)
-  await cloudDelete(mock.client, second)
+  await cloudDelete(mock.client, second, owner)
   assert.deepEqual(await cloudList(mock.client, owner), [])
   assert.equal(mock.blob, null)
+})
+
+test('guests browse the studio without auth, fetch a GLB only on demand and cannot modify it', async () => {
+  const mock = fixture()
+  const published = await cloudSave(mock.client, owner, local, file)
+  mock.requests.length = 0
+  const library = await viewerLibrary(mock.client)
+  assert.deepEqual(library, { entries: [published], studioId: owner, issue: '' })
+  assert.deepEqual(mock.requests, [['GET', '/rest/v1/viewer_studio'], ['GET', '/rest/v1/viewer_products']])
+  const [item] = library.entries
+  assert.equal(canEdit(item), false)
+  assert.equal(canEdit(item, owner), true)
+  assert.equal(canEdit(local), true)
+  await assert.rejects(cloudDelete(mock.client, item), /owner/)
+  await assert.rejects(cloudDelete(mock.client, item, crypto.randomUUID()), /owner/)
+  await assert.rejects(cloudSave(mock.client, crypto.randomUUID(), item, file), /account changed/)
+  assert.equal(mock.requests.length, 2)
+  assert.equal(await (await cloudFile(mock.client, item)).text(), await file.text())
+  await assert.rejects(cloudFile(mock.client, { ...item, bytes: item.bytes + 1 }), /unavailable/)
+  assert.deepEqual((await viewerLibrary(mock.client, owner)).entries, [published])
+})
+
+test('members also see public models, sign-out clears private entries and blocked accounts still browse', async () => {
+  const mock = fixture()
+  const published = await cloudSave(mock.client, owner, local, file)
+  const member = crypto.randomUUID()
+  mock.personal = { ...local, user_id: member, id: crypto.randomUUID(), revision: crypto.randomUUID(),
+    saved_at: new Date().toISOString() }
+  const { entries } = await viewerLibrary(mock.client, member)
+  assert.deepEqual(entries.map(p => p.cloud.userId), [member, owner])
+  assert.deepEqual((await viewerLibrary(mock.client)).entries, [published])
+  mock.blocked = true
+  const blocked = await viewerLibrary(mock.client, member)
+  assert.deepEqual(blocked.entries, [published])
+  assert.match(blocked.issue, /active OOO/)
 })
 
 test('failed file uploads and unsafe preview data cannot create cloud entries', async () => {

@@ -41,10 +41,18 @@ function objectPath(owner: string, id: string) {
   return owner + '/' + id + '.glb'
 }
 
-export async function cloudList(client: SupabaseClient, owner: string) {
+async function requireMember(client: SupabaseClient) {
   const { data: allowed, error } = await client.rpc('viewer_can_sync')
   if (error) throw new SyncError('Cannot connect to the cloud library. Try again later.')
   if (!allowed) throw new SyncError('An active OOO app or admin account is required.')
+}
+
+export async function cloudList(client: SupabaseClient, owner: string) {
+  await requireMember(client)
+  return listRows(client, owner)
+}
+
+async function listRows(client: SupabaseClient, owner: string) {
   const result: Product[] = []
   const pageSize = 50
   for (let start = 0; ; start += pageSize) {
@@ -55,6 +63,31 @@ export async function cloudList(client: SupabaseClient, owner: string) {
     if (data.length < pageSize) break
   }
   return result
+}
+
+// Fetch the public catalogue even without a session. Only the signed-in owner's
+// additional library requires membership. Private views win on matching IDs.
+export async function viewerLibrary(client: SupabaseClient, account?: string) {
+  const { data, error } = await client.from('viewer_studio').select('user_id').single()
+  if (error || !uuid.test(data?.user_id)) throw new SyncError('Public library unavailable. Try Refresh.')
+  const studioId: string = data.user_id
+  const published = await listRows(client, studioId)
+  if (!account) return { entries: published, studioId, issue: '' }
+  try {
+    if (account === studioId) {
+      await requireMember(client)
+      return { entries: published, studioId, issue: '' }
+    }
+    const personal = await cloudList(client, account)
+    const personalIds = new Set(personal.map(entry => entry.id))
+    return { entries: [...personal, ...published.filter(p => !personalIds.has(p.id))], studioId, issue: '' }
+  } catch (e) {
+    return { entries: published, studioId, issue: e instanceof SyncError ? e.message : 'Account unavailable.' }
+  }
+}
+
+export function canEdit(item: Product, account?: string) {
+  return !item.cloud || item.cloud.userId === account
 }
 
 export async function cloudFile(client: SupabaseClient, item: Product) {
@@ -101,8 +134,9 @@ export async function cloudSave(client: SupabaseClient, owner: string, item: Pro
   return saved
 }
 
-export async function cloudDelete(client: SupabaseClient, item: Product) {
+export async function cloudDelete(client: SupabaseClient, item: Product, account: string) {
   if (!item.cloud || item.sample) throw new SyncError('Choose an uploaded cloud model.')
+  if (!canEdit(item, account)) throw new SyncError('Only the owner can remove a model.')
   const { userId, revision } = item.cloud
   const path = objectPath(userId, item.id)
   const { error, data } = await client.from(table).delete().eq('user_id', userId)
