@@ -22,6 +22,15 @@ function Label({ slug }: { slug: string }) {
         <path fill="#2a4246" d="M7 39V28h-3v-3h3v-4h2v-4h2v4h2v4h2v3h-3v11zm46 2V31h-3v-3h3v-5h3v5h3v3h-2v10zM18 39v-9h4v-4h4v-4h13v4h4v4h4v9z" />
         <path fill="#d56b39" d="M21 39v-7h3v-4h4v-3h3v3h3v4h2v7z" />
         <path fill="#ffe998" d="M26 31h5v5h-5zm13 1h4v4h-4z" />
+      </> : slug === 'ooo-viewer' ? <>
+        <path fill="#d9dde0" d="M0 0h64v48H0z" />
+        <path fill="#aeb3b8" d="M17 39h30v2H17z" />
+        <path fill="#fff" d="M14 14h10v2h-8v8h-2zm36 20H40v-2h8v-8h2z" />
+        <path fill="#32383e" d="m32 6 16 8v16l-16 9-16-9V14z" />
+        <path fill="#fffefa" d="m32 8 13 7-13 7-13-7z" />
+        <path fill="#9ba6b5" d="m18 17 13 7v12l-13-7z" />
+        <path fill="#596575" d="m46 17-13 7v12l13-7z" />
+        <path fill="#ff6b32" d="M29 18h6v6h-6z" />
       </> : <>
         <path fill="#f4b952" d="M0 0h64v48H0z" />
         <path stroke="#343129" strokeWidth="1" fill="none" d="M8 12h48M8 24h48M8 36h48M14 6v36M26 6v36M38 6v36M50 6v36" />

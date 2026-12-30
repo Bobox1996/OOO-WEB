@@ -11,9 +11,9 @@ export default function AppLayout({
 }) {
   const pathname = usePathname()
 
-  // The alpine scene owns its viewport and photography UI; authentication still
-  // runs through the shared /admin middleware.
-  if (pathname === '/admin/app/experiments/mountain-cabin') {
+  // These experiments own their viewport. The shared /admin middleware still applies.
+  if (pathname === '/admin/app/experiments/mountain-cabin' ||
+      pathname === '/admin/app/experiments/ooo-viewer') {
     return <>{children}</>
   }
 

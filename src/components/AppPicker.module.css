@@ -15,7 +15,7 @@
 .page h1 { margin-bottom: .6em; font: 460 clamp(32px, 5vw, 54px)/1 var(--font-title) }
 .picker {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(12px, 2.4vw, 28px);
   align-content: center;
   font-family: var(--studio-font);

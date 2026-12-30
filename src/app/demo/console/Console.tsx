@@ -2,13 +2,10 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import Image from 'next/image'
-<<<<<<< HEAD
 import AppPicker from '@/components/AppPicker'
 import { publicApps } from '@/lib/public-apps'
-=======
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
->>>>>>> b7d3879a0d2bcddb3b68ef2948a717e7837f30c6
 import StudioLogo from '@/components/layout/StudioLogo'
 import { useReaderFullscreen } from '@/hooks/useReaderFullscreen'
 import { folio, projectHref, projectTitle } from '@/lib/portfolio'
@@ -116,14 +113,9 @@ function Photo({ url, title, cover, onReady }: {
     }} />
 }
 
-<<<<<<< HEAD
-function Screen({ project, photo, view, close, open, next, onPhotoReady, handheld, navigate, appIndex, selectApp }: {
+function Screen({ project, href, photo, view, close, onOpen, next, onPhotoReady, navigate, appIndex, selectApp }: {
   appIndex: number; selectApp: (index: number) => void
-  handheld: boolean; navigate: (key: Key) => void
-=======
-function Screen({ project, href, photo, view, close, onOpen, next, onPhotoReady, navigate }: {
   navigate: (key: Key) => void
->>>>>>> b7d3879a0d2bcddb3b68ef2948a717e7837f30c6
   onPhotoReady: () => void
   project: Project; href: string; photo: number; view: View; close: () => void; onOpen: () => void; next: () => void
 }) {
@@ -176,26 +168,13 @@ function Screen({ project, href, photo, view, close, onOpen, next, onPhotoReady,
       {view !== 'Profile' && <div className={styles.exit}>
         <button onClick={close} aria-label="Back to cartridge">← &nbsp; Back to cartridge</button>
         {view === 'Team' && <a href="/team">Full screen ↗</a>}
-<<<<<<< HEAD
         {view === 'App' && <a href="/app">Studio Apps ↗</a>}
-        {view === 'Project' && <span><kbd>B</kbd> / <kbd>Esc</kbd></span>}
       </div>}
       {reader === 'App' ? (
         <AppPicker selected={appIndex} onSelect={selectApp} />
       ) : (
-        <iframe key={reader} title={reader}
-          style={preview ? { background: 'center / contain no-repeat url("' + preview + '")' } : undefined}
-          onLoad={e => { if (reader === 'Project') e.currentTarget.focus() }}
-          src={reader === 'Project' ? '/project/' + project.id + '?console=1' : '/team?console=1'} />
+        <iframe key={reader} title={reader} src="/team?console=1" />
       )}
-=======
-      </div>}
-      <iframe key={reader} title={reader}
-        onLoad={e => {
-          if (reader === 'App') fitApp(e.currentTarget)
-        }}
-        src={reader === 'Team' ? '/team?console=1' : '/app'} />
->>>>>>> b7d3879a0d2bcddb3b68ef2948a717e7837f30c6
     </div>}
   </div>
 }
@@ -224,15 +203,10 @@ export default function Console({ projects }: { projects: Project[] }) {
   const enable3D = model === 'loading' || model === 'ready'
   const count = projects.length
   const team = view === 'Team' || view === 'Profile'
-<<<<<<< HEAD
   const apps = view === 'App'
   const hideCartridges = team || apps
-  const expanded = view === 'Project' || view === 'Profile'
-  const project = projects[view === 'Project' ? selected : loaded]
-=======
   const expanded = view === 'Profile'
   const project = projects[loaded]
->>>>>>> b7d3879a0d2bcddb3b68ef2948a717e7837f30c6
   useReaderFullscreen(expanded, () => press('KeyB'))
 
   // The parallel route keeps the console page and its original tab title mounted.
@@ -430,14 +404,8 @@ export default function Console({ projects }: { projects: Project[] }) {
       }}>{text && <span>{text}</span>}</button>
   }
 
-<<<<<<< HEAD
-  const consoleView = <main inert={blocked} ref={stage}
-    className={handheld && !expanded ? styles.stage + ' ' + styles.handheld : styles.stage}
-    data-render={status} data-selected={selected} data-team={hideCartridges} data-expanded={expanded}
-=======
   const consoleView = <main inert={blocked} ref={stage} className={styles.stage}
-    data-render={status} data-selected={selected} data-team={team} data-expanded={expanded}
->>>>>>> b7d3879a0d2bcddb3b68ef2948a717e7837f30c6
+    data-render={status} data-selected={selected} data-team={hideCartridges} data-expanded={expanded}
     data-loaded={loaded} style={{ backgroundColor: settings.background }}
     onPointerDownCapture={() => { if (!muted) audio.current?.unlock() }}
     onWheel={e => {
@@ -466,13 +434,8 @@ export default function Console({ projects }: { projects: Project[] }) {
     <h1 className="sr-only">Out Of Office Design — Project Console</h1>
     <div className={styles.face} ref={faceRef}>
       <div className={styles.shell} onClick={() => press('Body')} aria-hidden="true" />
-<<<<<<< HEAD
-      <Screen project={project} view={view} photo={photo} next={() => press('Right')} handheld={handheld} navigate={press}
-        appIndex={appIndex} selectApp={setAppIndex}
-=======
       <Screen project={project} href={projectUrl} view={view} photo={photo}
-        next={() => press('Right')} navigate={press}
->>>>>>> b7d3879a0d2bcddb3b68ef2948a717e7837f30c6
+        next={() => press('Right')} navigate={press} appIndex={appIndex} selectApp={setAppIndex}
         onPhotoReady={() => setPhotoReady(true)}
         onOpen={click} close={() => { click(); setView(null) }} />
       <div className={styles.brand}><StudioLogo className={styles.logo} />

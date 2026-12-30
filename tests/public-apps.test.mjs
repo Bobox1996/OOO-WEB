@@ -5,7 +5,7 @@ import { isPublicAppPath, publicApps } from '../src/lib/public-apps.ts'
 
 test('visitors can open the picker and only the published studio apps', () => {
   assert.equal(isPublicAppPath('/app'), true)
-  assert.deepEqual(publicApps.map(app => app.slug), ['my-little-planet', 'mountain-cabin', 'grid-study'])
+  assert.deepEqual(publicApps.map(app => app.slug), ['my-little-planet', 'mountain-cabin', 'grid-study', 'ooo-viewer'])
   for (const app of publicApps) {
     const dir = new URL(`../src/app/(admin)/admin/app/experiments/${app.slug}/`, import.meta.url)
     const manifest = JSON.parse(readFileSync(new URL('experiment.json', dir), 'utf8'))
